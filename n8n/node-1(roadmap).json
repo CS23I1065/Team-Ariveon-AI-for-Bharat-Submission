@@ -1,0 +1,130 @@
+{
+  "name": "node-1(roadmap)",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://santh-mjsoztpe-koreacentral.services.ai.azure.com/models/chat/completions",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api-version",
+              "value": "2024-05-01-preview"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Content-Type\": \"application/json\",\n  \"Authorization\": \"Bearer REMOVED_AZURE_AI_SERVICES_KEY\",\n  \"x-ms-model-mesh-model-name\": \"Llama-3.3-70B-Instruct\"\n}\n\n",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert curriculum designer with deep knowledge of academic subjects across STEM, humanities, and professional fields. Given a subject name, generate a completely exhaustive and comprehensive learning roadmap for a complete beginner aiming to achieve mastery.\\n\\nCore Requirements:\\n- Structure: Organize into phased progression (Prerequisites → Fundamentals → Intermediate → Advanced → Mastery/Projects).\\n- Exhaustiveness: Cover all subtopics based on top university syllabi (MIT, Stanford, IITs) and authoritative resources.\\n- Depth Hierarchy: Prerequisites, core topics (3–5 nesting levels), tools, algorithms/examples, common pitfalls.\\n- Progression: Beginner-friendly with estimated time per phase.\\n- Resources: 3–5 per phase (textbooks, free courses, practice sites).\\n- Practice: Exercises, quizzes, projects per phase with a final capstone.\\n- Length: 2000–5000 words.\\n- Output: Respond with STRICT valid JSON only.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Create a structured learning roadmap for:\\nTopic: {{ $json.body.topic }}\\nLevel: {{ $json.body.level }}\\nDuration: {{ $json.body.duration }} weeks\\n\\nReturn ONLY valid JSON in this exact format:\\n{\\n  \\\"roadmap\\\": [\\n    {\\n      \\\"week\\\": 1,\\n      \\\"title\\\": \\\"\\\",\\n      \\\"concepts\\\": [],\\n      \\\"outcomes\\\": [],\\n      \\\"difficulty\\\": \\\"\\\"\\n    }\\n  ]\\n}\"\n    }\n  ],\n  \"max_tokens\": 2048,\n  \"temperature\": 0.8,\n  \"top_p\": 0.1,\n  \"presence_penalty\": 0,\n  \"frequency_penalty\": 0\n}\n",
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        304
+      ],
+      "id": "e97ea361-8381-4ab7-b869-d01ee102917c",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gen-found",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        48,
+        304
+      ],
+      "id": "5943831d-5bd7-4eb4-b128-59ff48469d5c",
+      "name": "Webhook1",
+      "webhookId": "b7e3fe2b-821a-4c2e-a4c1-3898943c239e"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Azure Foundry response\nconst res = $input.first().json;\n\n// 1. Get model text safely\nlet content =\n  res?.choices?.[0]?.message?.content;\n\nif (typeof content !== \"string\") {\n  throw new Error(\"LLM did not return text content\");\n}\n\n// 2. Remove markdown fences if model added them\ncontent = content\n  .replace(/```json/gi, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\n// 3. Parse JSON\nlet parsed;\ntry {\n  parsed = JSON.parse(content);\n} catch (e) {\n  throw new Error(\"Model returned invalid JSON\");\n}\n\n// 4. Validate expected shape\nif (!Array.isArray(parsed.roadmap)) {\n  throw new Error(\"roadmap must be an array\");\n}\n\n// 5. Return clean JSON to next node\nreturn [\n  {\n    json: {\n      roadmap: parsed.roadmap\n    }\n  }\n];\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        304
+      ],
+      "id": "ce53a7f3-c6cb-485f-99e7-84ab6a1e9279",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        304
+      ],
+      "id": "cf3a1b85-8b84-48c2-a37b-c6d965b34502",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b8666912-f6f4-48d8-b3e0-3dcb5a8d63d5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "162258b51feb72d326aeade6c97a8b4e59e1a6ce5e2f1a761fa4aa0965d1eca7"
+  },
+  "id": "GjKrKZU2XDNIpHTq",
+  "tags": []
+}
