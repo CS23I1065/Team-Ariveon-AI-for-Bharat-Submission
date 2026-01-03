@@ -1,0 +1,323 @@
+"use client"
+
+import type React from "react"
+import { PracticeView } from "./practice-view"
+import { use, useEffect, useState, useRef } from "react"
+import { tutorApi } from "@/lib/api/tutor"
+import type { TutorSession, Message, SubmitPracticeResponse } from "@/lib/api/types"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Brain,
+  Send,
+  ArrowLeft,
+  Loader2,
+  CheckCircle2,
+  Sparkles,
+  MessageCircle,
+  Zap,
+  HelpCircle,
+  Lightbulb,
+  ChevronRight,
+  Target,
+} from "lucide-react"
+import Link from "next/link"
+import { cn } from "@/lib/utils"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import ProgressBar from "@/components/ui/progress-bar"
+
+export default function LearningPage({ params }: { params: Promise<{ subtopic_id: string }> }) {
+  const { subtopic_id } = use(params)
+  const [session, setSession] = useState<TutorSession | null>(null)
+  const [input, setInput] = useState("")
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSending, setIsSending] = useState(false)
+  const [learningResult, setLearningResult] = useState<SubmitPracticeResponse | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const initSession = async () => {
+      try {
+        // Try to create or get existing session
+        // For simplicity in the UI, we'll try to create a new one for now
+        // In a real app, you'd check if a session for this subtopic already exists
+        const data = await tutorApi.createSession({
+          workflow_id: "active", // This would normally be passed from the parent or context
+          subtopic_id,
+        })
+        setSession(data)
+      } catch (error) {
+        console.error("Failed to initialize tutor session:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    initSession()
+  }, [subtopic_id])
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+  }, [session?.conversation_history])
+
+  const handleSend = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!input.trim() || !session || isSending) return
+
+    const userMessage: Message = {
+      role: "user",
+      content: input,
+      timestamp: new Date().toISOString(),
+    }
+
+    const updatedHistory = [...session.conversation_history, userMessage]
+    setSession({ ...session, conversation_history: updatedHistory })
+    setInput("")
+    setIsSending(true)
+
+    try {
+      const data = await tutorApi.updateSession(session.id, {
+        messages: [userMessage],
+      })
+      setSession(data)
+    } catch (error) {
+      console.error("Failed to send message:", error)
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  const handleQuickAction = (text: string) => {
+    setInput(text)
+    // Focus input or just send directly? Let's send directly for better UX
+    setTimeout(() => {
+      const btn = document.getElementById("send-btn")
+      btn?.click()
+    }, 10)
+  }
+
+  const handlePracticeComplete = (result: SubmitPracticeResponse) => {
+    setLearningResult(result)
+    // You could trigger more logic here like unlocking the next topic
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      {/* Learning Header */}
+      <header className="h-14 border-b px-6 flex items-center justify-between bg-card/50 backdrop-blur-md sticky top-0 z-20">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild className="h-8 w-8">
+            <Link href="/dashboard">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <span className="text-muted-foreground">Week 1</span>
+            <ChevronRight className="h-3 w-3 text-muted-foreground" />
+            <span className="truncate max-w-[200px]">Current Topic</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-24 bg-secondary rounded-full overflow-hidden">
+              <div className="h-full bg-primary w-1/3" />
+            </div>
+            <span className="text-xs font-bold">33%</span>
+          </div>
+          <Button size="sm" className="gradient-primary h-8 font-bold">
+            Complete Topic
+          </Button>
+        </div>
+      </header>
+
+      <main className="flex-1 flex overflow-hidden">
+        <Tabs defaultValue="tutor" className="flex-1 flex flex-col overflow-hidden">
+          <div className="border-b px-6">
+            <TabsList className="h-12 bg-transparent gap-8 p-0">
+              <TabsTrigger
+                value="tutor"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-bold text-sm h-full"
+              >
+                <MessageCircle className="h-4 w-4 mr-2" /> AI Tutor
+              </TabsTrigger>
+              <TabsTrigger
+                value="practice"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-bold text-sm h-full"
+              >
+                <Zap className="h-4 w-4 mr-2" /> Practice
+              </TabsTrigger>
+              <TabsTrigger
+                value="resources"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-bold text-sm h-full"
+              >
+                <Lightbulb className="h-4 w-4 mr-2" /> Resources
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="tutor" className="flex-1 flex flex-col m-0 p-0 overflow-hidden relative">
+            <div className="flex-1 flex overflow-hidden">
+              {/* Chat Area */}
+              <div className="flex-1 flex flex-col overflow-hidden relative">
+                <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
+                  {session?.conversation_history.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={cn("flex gap-4 max-w-4xl mx-auto", msg.role === "user" ? "flex-row-reverse" : "")}
+                    >
+                      <Avatar
+                        className={cn("h-8 w-8 border", msg.role === "assistant" ? "bg-primary" : "bg-secondary")}
+                      >
+                        {msg.role === "assistant" ? (
+                          <>
+                            <AvatarImage />
+                            <AvatarFallback className="bg-primary text-primary-foreground">
+                              <Brain className="h-4 w-4" />
+                            </AvatarFallback>
+                          </>
+                        ) : (
+                          <AvatarFallback className="bg-secondary text-foreground">
+                            <span className="text-xs font-bold">ME</span>
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
+                      <div className={cn("flex flex-col space-y-1", msg.role === "user" ? "items-end" : "items-start")}>
+                        <div
+                          className={cn(
+                            "rounded-2xl px-4 py-3 text-sm font-medium leading-relaxed shadow-sm",
+                            msg.role === "user"
+                              ? "bg-primary text-primary-foreground rounded-tr-none"
+                              : "bg-card border border-primary/10 rounded-tl-none",
+                          )}
+                        >
+                          {msg.content}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight px-1">
+                          {msg.timestamp
+                            ? new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                            : "Now"}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {isSending && (
+                    <div className="flex gap-4 max-w-4xl mx-auto">
+                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center animate-pulse">
+                        <Brain className="h-4 w-4 text-primary-foreground" />
+                      </div>
+                      <div className="bg-card border border-primary/10 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm">
+                        <div className="flex gap-1">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.2s]" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.4s]" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Input Area */}
+                <div className="p-6 bg-gradient-to-t from-background via-background to-transparent pt-12">
+                  <div className="max-w-4xl mx-auto space-y-4">
+                    <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                      {[
+                        { icon: HelpCircle, text: "Explain this simply" },
+                        { icon: Lightbulb, text: "Give me an example" },
+                        { icon: Sparkles, text: "What's the core concept?" },
+                      ].map((action, i) => (
+                        <Button
+                          key={i}
+                          variant="secondary"
+                          size="sm"
+                          className="rounded-full h-8 text-xs font-bold shrink-0 border hover:border-primary transition-colors"
+                          onClick={() => handleQuickAction(action.text)}
+                        >
+                          <action.icon className="h-3 w-3 mr-1.5 text-primary" />
+                          {action.text}
+                        </Button>
+                      ))}
+                    </div>
+                    <form onSubmit={handleSend} className="relative group">
+                      <Input
+                        placeholder="Ask a question or request examples..."
+                        className="h-14 pl-6 pr-14 rounded-2xl border-primary/20 focus-visible:ring-primary shadow-xl shadow-primary/5 text-base"
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                      />
+                      <Button
+                        id="send-btn"
+                        type="submit"
+                        size="icon"
+                        className="absolute right-2 top-2 h-10 w-10 rounded-xl gradient-primary shadow-lg shadow-primary/20"
+                        disabled={!input.trim() || isSending}
+                      >
+                        <Send className="h-5 w-5" />
+                      </Button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tutor Sidebar */}
+              <div className="hidden xl:flex w-80 border-l bg-card/30 flex-col p-6 space-y-8">
+                <div className="space-y-4">
+                  <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                    <Target className="h-4 w-4 text-primary" /> Topic Mastery
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm font-bold">
+                        <span>Understanding</span>
+                        <span className="text-primary">{session?.understanding_level || 0}%</span>
+                      </div>
+                      <ProgressBar value={session?.understanding_level || 0} className="h-2" />
+                    </div>
+                    <div className="p-4 rounded-xl bg-primary/5 border border-primary/10 space-y-2">
+                      <p className="text-xs font-bold text-primary flex items-center gap-1.5">
+                        <Brain className="h-3 w-3" /> AI Insight
+                      </p>
+                      <p className="text-xs font-medium leading-relaxed">
+                        You're doing great with the basic concepts. Try asking for a complex example to reach next
+                        level.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground">Learning Goals</h3>
+                  <ul className="space-y-3">
+                    {["Understand variables", "Master data types", "Learn function syntax"].map((goal, i) => (
+                      <li key={i} className="flex items-center gap-3 text-sm font-medium">
+                        <CheckCircle2 className={cn("h-4 w-4 shrink-0", i === 0 ? "text-success" : "text-muted")} />
+                        <span className={cn(i === 0 && "text-muted-foreground line-through")}>{goal}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="practice" className="flex-1 flex flex-col overflow-auto p-6 bg-secondary/5">
+            <PracticeView
+              subtopic_id={subtopic_id}
+              workflowId="active" // In real app, this comes from state or context
+              onComplete={handlePracticeComplete}
+            />
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  )
+}

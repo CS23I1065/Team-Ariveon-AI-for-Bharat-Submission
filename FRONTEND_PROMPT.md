@@ -1005,6 +1005,10 @@ Identify Struggling Topic → Resume Learning
 - Warning: Tailwind amber
 - Error: Tailwind rose
 
+**Icon Usage**
+- Material UI icons
+- Lucide React icons
+
 ---
 
 ## 📝 Code Structure Example
@@ -1094,46 +1098,6 @@ types/
 ├── practice.ts
 └── user.ts
 ```
-
----
-
-## 🚦 Getting Started
-
-### For AI Code Generators (v0, Lovable, Replit)
-
-**Step 1**: Set up the project foundation
-```bash
-npx create-next-app@latest learning-platform --typescript --tailwind --app
-cd learning-platform
-npx shadcn-ui@latest init
-```
-
-**Step 2**: Install dependencies
-```bash
-npm install axios zustand react-hook-form zod date-fns lucide-react
-npm install recharts framer-motion sonner
-npm install @hookform/resolvers
-```
-
-**Step 3**: Create the base layout
-- Build the authentication pages first (login, register)
-- Implement auth context and protected routes
-- Create the dashboard layout with sidebar
-
-**Step 4**: Build core features in order
-1. Dashboard overview
-2. Workflows list and creation
-3. Workflow details
-4. Learning interface
-5. Practice interface
-6. Progress tracking
-
-**Step 5**: Add polish
-- Responsive design
-- Loading states
-- Error handling
-- Animations
-- Dark mode
 
 ---
 
@@ -1256,39 +1220,3 @@ apiClient.interceptors.response.use(
 ```
 
 ---
-
-## 🔥 Priority Features for MVP
-
-**Week 1** (Must Complete):
-1. Authentication (login/register)
-2. Dashboard layout
-3. Workflow creation wizard
-4. Workflow list and details
-
-**Week 2** (High Priority):
-5. Tutor chat interface
-6. Practice quiz interface
-7. Results and feedback display
-8. Basic progress tracking
-
-**Week 3** (Medium Priority):
-9. Remediation UI
-10. Advanced progress analytics
-11. Settings page
-12. Polish and responsive design
-
----
-
-This comprehensive prompt contains everything needed to build a production-ready frontend for the adaptive learning platform. Use this as the complete specification for AI code generators or development teams.
-
-**Key Advantages**:
-- 🎯 Clear requirements for every page
-- 🎨 Detailed design specifications
-- 📡 Complete API integration guide
-- 🧩 Reusable component library
-- ✨ Modern UI/UX patterns
-- 📱 Mobile-first responsive design
-- ♿ Accessibility built-in
-- 🚀 Performance optimized
-
-Generate the frontend with confidence! 🚀
