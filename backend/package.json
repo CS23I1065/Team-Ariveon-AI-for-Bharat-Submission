@@ -1,30 +1,41 @@
 {
-  "name": "langchain-gemini-backend",
+  "name": "mic-mvp-backend",
   "version": "1.0.0",
-  "description": "LangChain AI agent with Google Gemini integration",
-  "main": "index.js",
+  "description": "AI-Driven Adaptive Learning Platform - Microsoft Imagine Cup",
+  "main": "server.ts",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "tsx watch server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc",
+    "db:init": "tsx database/init.ts",
+    "db:reset": "tsx -e \"import { resetDatabase } from './database/init'; resetDatabase();\"",
+    "test": "echo \"Tests coming soon...\"",
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@google/generative-ai": "^0.20.0",
     "@langchain/core": "^0.3.0",
     "@langchain/google-genai": "^0.1.0",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
+    "bcrypt": "^5.1.1",
+    "better-sqlite3": "^9.2.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
     "langchain": "^0.3.37",
-    "next": "^14.0.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
     "uuid": "^10.0.0",
-    "zod": "^3.23.0"
+    "winston": "^3.19.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20.0.0",
     "@types/uuid": "^10.0.0",
+    "tsx": "^4.7.0",
     "typescript": "^5.0.0"
   },
   "engines": {

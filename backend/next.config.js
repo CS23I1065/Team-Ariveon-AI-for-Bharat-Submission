@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ['@google/generative-ai']
-  },
+  // Moved out of experimental
+  serverExternalPackages: ['@google/generative-ai'],
+  
   env: {
     CUSTOM_KEY: process.env.CUSTOM_KEY,
   },
