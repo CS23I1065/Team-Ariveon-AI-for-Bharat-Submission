@@ -220,3 +220,14 @@ export interface WorkflowExecutionOptions {
   timeout_per_node_ms?: number;
   checkpoint_enabled?: boolean;
 }
+
+/**
+ * Node execution result
+ */
+export interface NodeExecutionResult {
+  nodeId: string;
+  nodeType: NodeType;
+  success: boolean;
+  output: any;
+  error?: string;
+}

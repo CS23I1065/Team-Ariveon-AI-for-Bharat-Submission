@@ -10,12 +10,15 @@
     "db:init": "tsx database/init.ts",
     "db:reset": "tsx -e \"import { resetDatabase } from './database/init'; resetDatabase();\"",
     "test": "echo \"Tests coming soon...\"",
+    "test:n8n": "tsx tests/n8n-integration.test.ts",
+    "test:sprint3": "tsx tests/sprint3-integration.test.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@google/generative-ai": "^0.20.0",
     "@langchain/core": "^0.3.0",
     "@langchain/google-genai": "^0.1.0",
+    "axios": "^1.6.0",
     "bcrypt": "^5.1.1",
     "better-sqlite3": "^9.2.2",
     "cors": "^2.8.5",

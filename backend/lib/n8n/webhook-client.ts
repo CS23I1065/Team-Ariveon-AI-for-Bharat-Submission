@@ -104,18 +104,46 @@ export class N8nWebhookClient {
 
       const response = await this.client.post('/tutor-prompt-generator', input);
 
+      // Check if response contains valid data
+      if (!response.data || typeof response.data !== 'object') {
+        throw new Error('Invalid response from tutor prompt generator');
+      }
+
+      // Check for rate limit or error messages
+      if (response.data.error) {
+        throw new Error(`LLM Error: ${response.data.error}`);
+      }
+
+      if (response.data.message && 
+          (response.data.message.includes('rate limit') || 
+           response.data.message.includes('quota'))) {
+        throw new Error('Rate limit exceeded. Please try again later.');
+      }
+
+      // The entire response is considered the prompt
+      const prompt = response.data.prompt || JSON.stringify(response.data);
+
       logger.info('Tutor prompt generated successfully', {
-        promptLength: response.data.prompt?.length || 0,
+        hasPrompt: !!response.data.prompt,
+        responseSize: prompt.length,
       });
 
-      return response.data;
+      return { prompt };
     } catch (error: any) {
-      logger.error('Failed to generate tutor prompt', {
-        error: error.message,
-        response: error.response?.data,
-      });
+      // Log specific error types
+      if (error.message.includes('rate limit')) {
+        logger.error('Rate limit exceeded for tutor prompt generation', {
+          error: error.message,
+        });
+      } else {
+        logger.error('Failed to generate tutor prompt', {
+          error: error.message,
+          response: error.response?.data,
+        });
+      }
       
       // Fallback to default prompt
+      logger.warn('Using fallback tutor prompt');
       return this.getFallbackTutorPrompt(input);
     }
   }
@@ -161,6 +189,91 @@ export class N8nWebhookClient {
         response: error.response?.data,
       });
       throw new Error(`Practice generation failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Node 4: Evaluator (Simplified version for practice submission)
+   * Evaluates practice answers
+   */
+  async evaluatePractice(input: {
+    topic: string;
+    test_mode?: 'practice' | 'quiz';
+    questions: Array<{
+      question: string;
+      user_answer: string;
+      correct_answer?: string;
+    }>;
+  }): Promise<{
+    score: number;
+    max_score: number;
+    overall_feedback?: string;
+    strengths?: string[];
+    weaknesses?: string[];
+    suggestions?: string[];
+    results: Array<{
+      score: number;
+      is_correct: boolean;
+      feedback: string;
+      correct_answer?: string;
+    }>;
+  }> {
+    try {
+      logger.info('Calling n8n Node 4: Evaluator (Practice)', {
+        topic: input.topic,
+        num_questions: input.questions.length,
+      });
+
+      // Transform to match n8n format
+      const n8nInput = {
+        topic: input.topic,
+        covered_units: [input.topic],
+        learning_depth: 'intermediate',
+        test_mode: input.test_mode || 'practice',
+        questions: input.questions.map((q, i) => ({
+          id: i + 1,
+          question: q.question,
+          correct_option: 0,
+        })),
+        user_answers: input.questions.map((q, i) => ({
+          id: i + 1,
+          answer: q.user_answer,
+        })),
+      };
+
+      const response = await this.client.post('/evaluator', n8nInput);
+
+      // Transform response to expected format
+      const results = input.questions.map((q, i) => ({
+        score: response.data.results?.[i]?.verdict === 'correct' ? 100 : 0,
+        is_correct: response.data.results?.[i]?.verdict === 'correct',
+        feedback: `Question ${i + 1}: ${response.data.results?.[i]?.verdict || 'evaluated'}`,
+        correct_answer: q.correct_answer || '',
+      }));
+
+      const score = results.filter(r => r.is_correct).length;
+      const max_score = results.length;
+
+      logger.info('Evaluation completed successfully', {
+        score,
+        max_score,
+      });
+
+      return {
+        score,
+        max_score,
+        overall_feedback: `You scored ${score} out of ${max_score}`,
+        strengths: [],
+        weaknesses: [],
+        suggestions: [],
+        results,
+      };
+    } catch (error: any) {
+      logger.error('Failed to evaluate practice', {
+        error: error.message,
+        response: error.response?.data,
+      });
+      throw new Error(`Evaluation failed: ${error.message}`);
     }
   }
 

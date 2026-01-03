@@ -1,31 +1,39 @@
 {
-  "name": "node-2.0(prompt for tutor)",
+  "name": "node-2.0w(prompt for tutor)",
   "nodes": [
     {
-      "parameters": {},
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tutor-prompt-generator",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
       "position": [
-        -128,
+        0,
         0
       ],
-      "id": "4da7a75b-860a-4eee-81c2-b033ab64a4a6",
-      "name": "When clicking ‘Execute workflow’"
+      "id": "0135fc14-6164-4926-858e-9842fb36665e",
+      "name": "Webhook",
+      "webhookId": "tutor-prompt-generator-webhook"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"user_profile\": {\n    \"name\": \"Alex\",\n    \"level\": \"college\",\n    \"learning_style\": \"guided\",\n    \"urgency\": \"medium\"\n  },\n  \"current_lesson\": {\n    \"topic\": \"Syntax Analysis\",\n    \"outcome\": \"Understanding the role of a Parser\",\n    \"roadmap_step\": 3\n  },\n  \"mistake_context\": [\n    {\n      \"id\": 1,\n      \"mistake_type\": \"conceptual\",\n      \"revision_focus\": \"The difference between lexemes and tokens\"\n    }\n  ]\n}",
+        "jsonOutput": "={{ $json.body }}",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        128,
+        256,
         0
       ],
-      "id": "2c11fbf5-9982-4c24-99b4-511ef12c7eed",
-      "name": "Edit Fields"
+      "id": "63350993-2acd-43c3-bfd3-0aadc2597c2c",
+      "name": "Parse Input"
     },
     {
       "parameters": {
@@ -37,10 +45,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.8,
       "position": [
-        336,
+        464,
         0
       ],
-      "id": "2b7e15ae-dd33-4c42-a37a-f8a4e929a93f",
+      "id": "92585417-432f-4260-9adf-4afcac561ccc",
       "name": "Basic LLM Chain"
     },
     {
@@ -50,10 +58,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        304,
+        432,
         176
       ],
-      "id": "b702d58d-2107-4097-873f-2bcaf68aa4e0",
+      "id": "c8059629-f8c3-41df-ae71-706e5059eb8e",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -64,56 +72,49 @@
     },
     {
       "parameters": {
-        "jsCode": "const { user_profile, current_lesson, mistake_context } = $json;\n\n// 1. Dynamic Persona Generation\nconst persona = user_profile.level;\n\n// 2. Dynamic Reinforcement Bridge\n// We filter for conceptual mistakes to prioritize remediation\nconst remediationNeeded = mistake_context.find(m => m.mistake_type === 'conceptual' || m.mistake_type === 'knowledge_gap');\nconst reinforcement = remediationNeeded \n  ? `CRITICAL: Before the new topic, fix the gap in: ${remediationNeeded.revision_focus}.` \n  : \"Briefly mention how this connects to previous units.\";\n\n// 3. Strategy Selection\nconst strategy = user_profile.learning_style === 'guided'\n  ? \"Use the Socratic Method. Explain one small part, then ask a probing question. DO NOT give a full lecture.\"\n  : \"Provide a direct, high-density explanation with a summary table at the end.\";\n\nreturn [{\n  json: {\n    tutor_prompt_generator: {\n      role: persona,\n      remediation: reinforcement,\n      teaching_style: strategy,\n      topic: current_lesson.topic,\n      goal: current_lesson.outcome,\n      urgency_tone: user_profile.urgency === 'high' ? \"Concise and exam-focused\" : \"In-depth and explorative\"\n    }\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -64,
-        256
-      ],
-      "id": "39413c83-3514-47fd-8c20-683c2995f212",
-      "name": "Code in JavaScript"
-    },
-    {
-      "parameters": {
         "schemaType": "manual",
         "inputSchema": "{   \n    \"prompt\": \"String\"\n}"
       },
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        480,
+        608,
         176
       ],
-      "id": "6cf8253a-920e-4d0c-8817-108b73b42002",
+      "id": "f04480f0-6ccc-4a05-ad5b-1433aa481a6a",
       "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the entire LLM response as the prompt\nconst output = $input.first().json;\n\n// Check if we have a valid response\nif (!output || typeof output !== 'object') {\n  throw new Error('Invalid LLM response: Expected JSON object');\n}\n\n// Check for rate limit or error messages\nif (output.error) {\n  throw new Error(`LLM Error: ${output.error}`);\n}\n\nif (output.message && output.message.includes('rate limit')) {\n  throw new Error('Rate limit exceeded. Please try again later.');\n}\n\n// The entire JSON response is the prompt\n// Return it wrapped in a prompt field for consistency\nreturn [{\n  json: {\n    prompt: JSON.stringify(output)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "format-response-node",
+      "name": "Format Response"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "df98e361-3763-42ef-bb77-c836e0af5195",
+      "name": "Respond to Webhook"
     }
   ],
   "pinData": {},
   "connections": {
-    "When clicking ‘Execute workflow’": {
-      "main": [
-        [
-          {
-            "node": "Edit Fields",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Edit Fields": {
-      "main": [
-        [
-          {
-            "node": "Basic LLM Chain",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Google Gemini Chat Model": {
       "ai_languageModel": [
         [
@@ -136,14 +137,48 @@
         ]
       ]
     },
-    "Code in JavaScript": {
-      "main": [
-        []
-      ]
-    },
     "Basic LLM Chain": {
       "main": [
-        []
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
@@ -152,11 +187,10 @@
     "executionOrder": "v1",
     "availableInMCP": false
   },
-  "versionId": "401e8fcb-b34f-4bb5-adf1-3bfe2a09ed01",
+  "versionId": "1441bb2b-a32c-494f-b36e-34d5b2d72f32",
   "meta": {
-    "templateCredsSetupCompleted": true,
     "instanceId": "162258b51feb72d326aeade6c97a8b4e59e1a6ce5e2f1a761fa4aa0965d1eca7"
   },
-  "id": "tIbnua9tkIR1IBz7",
+  "id": "5NgRIkVqumQIZXfC",
   "tags": []
 }

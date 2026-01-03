@@ -5,6 +5,10 @@ import { initializeDatabase, isDatabaseInitialized } from './database/init';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware';
 import authRoutes from './routes/auth.routes';
 import workflowRoutes from './routes/workflow.routes';
+import tutorRoutes from './routes/tutor.routes';
+import practiceRoutes from './routes/practice.routes';
+import progressRoutes from './routes/progress.routes';
+import remediationRoutes from './routes/remediation.routes';
 import logger from './utils/logger';
 
 // Load environment variables
@@ -55,6 +59,10 @@ app.get('/health', (req, res) => {
  */
 app.use('/api/auth', authRoutes);
 app.use('/api/workflows', workflowRoutes);
+app.use('/api/tutor', tutorRoutes);
+app.use('/api/practice', practiceRoutes);
+app.use('/api/progress', progressRoutes);
+app.use('/api/remediation', remediationRoutes);
 
 /**
  * Root endpoint
@@ -74,6 +82,8 @@ app.get('/', (req, res) => {
         logout: 'POST /api/auth/logout'
       },
       workflows: {
+        generate: 'POST /api/workflows/generate',
+        templates: 'GET /api/workflows/templates',
         create: 'POST /api/workflows',
         list: 'GET /api/workflows',
         summaries: 'GET /api/workflows/summaries',
@@ -82,6 +92,35 @@ app.get('/', (req, res) => {
         nodes: 'GET /api/workflows/:id/nodes',
         update: 'PUT /api/workflows/:id',
         delete: 'DELETE /api/workflows/:id',
+        start: 'POST /api/workflows/:id/start',
+        executeNode: 'POST /api/workflows/:id/nodes/:nodeId/execute',
+        next: 'POST /api/workflows/:id/next',
+        status: 'GET /api/workflows/:id/status',
+      },
+      tutor: {
+        createSession: 'POST /api/tutor/session',
+        getSession: 'GET /api/tutor/session/:id',
+        updateSession: 'PUT /api/tutor/session/:id',
+        completeSubtopic: 'POST /api/tutor/session/:id/complete-subtopic',
+        listSessions: 'GET /api/tutor/sessions',
+      },
+      practice: {
+        generate: 'POST /api/practice/generate',
+        submit: 'POST /api/practice/submit',
+        attempts: 'GET /api/practice/attempts/:subtopic_id',
+        evaluations: 'GET /api/practice/evaluations/:subtopic_id',
+        mistakes: 'GET /api/practice/mistakes/:subtopic_id',
+      },
+      progress: {
+        workflow: 'GET /api/progress/workflow/:workflow_id',
+        subtopic: 'GET /api/progress/subtopic/:subtopic_id',
+        updateSubtopic: 'PUT /api/progress/subtopic/:subtopic_id',
+        summary: 'GET /api/progress/summary',
+      },
+      remediation: {
+        checkReadiness: 'POST /api/remediation/check-readiness/:subtopic_id',
+        retryPractice: 'POST /api/remediation/retry-practice/:subtopic_id',
+        history: 'GET /api/remediation/history/:subtopic_id',
       },
     },
   });

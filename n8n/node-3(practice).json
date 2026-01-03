@@ -2,20 +2,28 @@
   "name": "node-3(practice)",
   "nodes": [
     {
-      "parameters": {},
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "practice-generator",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
       "position": [
         -160,
         192
       ],
       "id": "4d6f41f2-46a7-46b8-b01d-0370223c4a9b",
-      "name": "When clicking ‘Execute workflow’"
+      "name": "Webhook",
+      "webhookId": "practice-generator-webhook"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"topic\": \"Compiler Design\",\n  \"covered_units\": [\"Lexical Analysis\", \"Syntax Analysis\"],\n  \"learning_depth\": \"basic\",\n  \"test_mode\": \"quiz\",\n  \"num_questions\": 5\n}\n",
+        "jsonOutput": "={{ $json.body }}",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
@@ -25,7 +33,7 @@
         192
       ],
       "id": "ef24c3ab-f8cb-46d0-9e55-fccdeae8c2a9",
-      "name": "Input"
+      "name": "Parse Input"
     },
     {
       "parameters": {
@@ -84,22 +92,37 @@
       ],
       "id": "7af86ed6-3047-4615-9ce0-5ef763e57a41",
       "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        832,
+        192
+      ],
+      "id": "respond-webhook-practice",
+      "name": "Respond to Webhook"
     }
   ],
   "pinData": {},
   "connections": {
-    "When clicking ‘Execute workflow’": {
+    "Webhook": {
       "main": [
         [
           {
-            "node": "Input",
+            "node": "Parse Input",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Input": {
+    "Parse Input": {
       "main": [
         [
           {
@@ -121,11 +144,11 @@
         ]
       ]
     },
-    "HTTP Request1": {
+    "Code in JavaScript3": {
       "main": [
         [
           {
-            "node": "Code in JavaScript3",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }

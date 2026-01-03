@@ -8,6 +8,7 @@ import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { asyncHandler, AppError } from '../middleware/error.middleware';
 import { validate, createWorkflowSchema, updateWorkflowSchema, idParamSchema, paginationSchema } from '../middleware/validation.middleware';
 import { WorkflowManager } from '../lib/workflow/workflow-manager';
+import { WorkflowExecutor } from '../lib/workflow/workflow-executor';
 import { toolOrchestrator } from '../lib/orchestrator/tool-orchestrator';
 import { listTemplates } from '../lib/orchestrator/workflow-templates';
 import logger, { logWorkflow } from '../utils/logger';
@@ -304,6 +305,125 @@ router.delete(
     res.json({
       message: 'Workflow deleted successfully',
     });
+  })
+);
+
+/**
+ * Start workflow execution
+ * POST /api/workflows/:id/start
+ */
+router.post(
+  '/:id/start',
+  validate(idParamSchema, 'params'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    const { id } = req.params;
+
+    if (!userId) {
+      throw new AppError('User not authenticated', 401);
+    }
+
+    // Verify ownership
+    const workflow = await WorkflowManager.getWorkflowById(id);
+    if (workflow.user_id !== userId) {
+      throw new AppError('Unauthorized access to workflow', 403);
+    }
+
+    const result = await WorkflowExecutor.startWorkflow(id);
+
+    logWorkflow('started', id, userId);
+
+    res.json({
+      message: 'Workflow execution started',
+      ...result,
+    });
+  })
+);
+
+/**
+ * Execute specific workflow node
+ * POST /api/workflows/:id/nodes/:nodeId/execute
+ */
+router.post(
+  '/:id/nodes/:nodeId/execute',
+  validate(idParamSchema, 'params'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    const { id, nodeId } = req.params;
+
+    if (!userId) {
+      throw new AppError('User not authenticated', 401);
+    }
+
+    // Verify ownership
+    const workflow = await WorkflowManager.getWorkflowById(id);
+    if (workflow.user_id !== userId) {
+      throw new AppError('Unauthorized access to workflow', 403);
+    }
+
+    const result = await WorkflowExecutor.executeNode(id, nodeId);
+
+    res.json({
+      message: 'Node executed',
+      result,
+    });
+  })
+);
+
+/**
+ * Move to next node in workflow
+ * POST /api/workflows/:id/next
+ */
+router.post(
+  '/:id/next',
+  validate(idParamSchema, 'params'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    const { id } = req.params;
+
+    if (!userId) {
+      throw new AppError('User not authenticated', 401);
+    }
+
+    // Verify ownership
+    const workflow = await WorkflowManager.getWorkflowById(id);
+    if (workflow.user_id !== userId) {
+      throw new AppError('Unauthorized access to workflow', 403);
+    }
+
+    const result = await WorkflowExecutor.moveToNextNode(id);
+
+    res.json({
+      message: result.completed ? 'Workflow completed' : 'Moved to next node',
+      ...result,
+    });
+  })
+);
+
+/**
+ * Get workflow execution status
+ * GET /api/workflows/:id/status
+ */
+router.get(
+  '/:id/status',
+  validate(idParamSchema, 'params'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    const { id } = req.params;
+
+    if (!userId) {
+      throw new AppError('User not authenticated', 401);
+    }
+
+    // Verify ownership
+    const workflow = await WorkflowManager.getWorkflowById(id);
+    if (workflow.user_id !== userId) {
+      throw new AppError('Unauthorized access to workflow', 403);
+    }
+
+    const status = await WorkflowExecutor.getExecutionStatus(id);
+
+    res.json(status);
   })
 );
 
