@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState, DragEvent } from 'react'
+import { useCallback, useRef, useState, DragEvent, useEffect } from 'react'
 import ReactFlow, {
   Node,
   Edge,
@@ -16,8 +16,18 @@ import ReactFlow, {
   ReactFlowInstance,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { nodeTypes, WorkflowNodeData } from './custom-nodes'
+import { nodeTypes, WorkflowNodeData, nodeStyles } from './custom-nodes'
 import { cn } from '@/lib/utils'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Trash2 } from 'lucide-react'
 
 interface WorkflowCanvasProps {
   className?: string
@@ -31,7 +41,7 @@ const initialNodes: Node<WorkflowNodeData>[] = [
     id: 'start-1',
     type: 'start',
     position: { x: 100, y: 200 },
-    data: { label: 'Start', description: 'Begin learning journey' },
+    data: { label: 'Start Node' },
   },
 ]
 
@@ -45,6 +55,23 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
   const [edges, setEdges, handleEdgesChange] = useEdgesState(initialEdges)
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null)
 
+  // Delete Dialog State
+  const [nodeToDelete, setNodeToDelete] = useState<Node<WorkflowNodeData> | null>(null)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+
+  const onNodeDoubleClick = useCallback((event: React.MouseEvent, node: Node) => {
+    setNodeToDelete(node)
+    setIsDeleteDialogOpen(true)
+  }, [])
+
+  const handleDeleteNode = () => {
+    if (!nodeToDelete) return
+
+    setNodes((nds) => nds.filter((node) => node.id !== nodeToDelete.id))
+    setIsDeleteDialogOpen(false)
+    setNodeToDelete(null)
+  }
+
   const onConnect = useCallback(
     (params: Connection) => {
       setEdges((eds) =>
@@ -52,7 +79,7 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
           {
             ...params,
             animated: true,
-            style: { strokeWidth: 2, stroke: 'hsl(var(--primary))' },
+            style: { strokeWidth: 2, stroke: 'var(--primary)' },
           },
           eds
         )
@@ -87,9 +114,9 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
         id: `${type}-${nodeId}`,
         type,
         position,
-        data: { 
+        data: {
           label: label || type.charAt(0).toUpperCase() + type.slice(1),
-          description: getDefaultDescription(type),
+          // No description for new nodes
         },
       }
 
@@ -97,19 +124,6 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
     },
     [reactFlowInstance, setNodes]
   )
-
-  const getDefaultDescription = (type: string): string => {
-    const descriptions: Record<string, string> = {
-      start: 'Begin learning journey',
-      topic: 'Click to edit topic name',
-      practice: 'Quiz or assessment',
-      tutor: 'AI tutoring session',
-      remediation: 'Review and retry',
-      condition: 'Branch based on score',
-      end: 'Complete workflow',
-    }
-    return descriptions[type] || ''
-  }
 
   // Notify parent of node changes via useEffect to avoid state update during render
   const handleNodesChangeWrapper = useCallback(
@@ -127,12 +141,17 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
   )
 
   // Use effects to notify parent of changes
-  if (onNodesChange) {
-    onNodesChange(nodes)
-  }
-  if (onEdgesChange) {
-    onEdgesChange(edges)
-  }
+  useEffect(() => {
+    if (onNodesChange) {
+      onNodesChange(nodes)
+    }
+  }, [nodes, onNodesChange])
+
+  useEffect(() => {
+    if (onEdgesChange) {
+      onEdgesChange(edges)
+    }
+  }, [edges, onEdgesChange])
 
   // Method to add nodes programmatically (for AI chat)
   const addNode = useCallback(
@@ -142,9 +161,8 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
         id: `${type}-${nodeId}`,
         type,
         position: { x: x || 400, y: y || 200 + nodeId * 100 },
-        data: { 
+        data: {
           label,
-          description: description || getDefaultDescription(type),
           config: { aiGenerated: true },
         },
       }
@@ -164,7 +182,7 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
             source: sourceId,
             target: targetId,
             animated: true,
-            style: { strokeWidth: 2, stroke: 'hsl(var(--primary))' },
+            style: { strokeWidth: 2, stroke: 'var(--primary)' },
           },
           eds
         )
@@ -189,21 +207,33 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
         onInit={setReactFlowInstance}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        onNodeDoubleClick={onNodeDoubleClick}
         nodeTypes={nodeTypes}
         fitView
         snapToGrid
         snapGrid={[15, 15]}
         defaultEdgeOptions={{
           animated: true,
-          style: { strokeWidth: 2, stroke: 'hsl(var(--primary))' },
+          style: { strokeWidth: 2, stroke: 'var(--primary)' },
         }}
         className="bg-background"
       >
-        <Controls className="!bg-card !border !rounded-xl !shadow-lg" />
+        <Controls className="!bg-card !border !rounded-xl !shadow-lg text-primary" />
         <MiniMap
           className="!bg-card !border !rounded-xl !shadow-lg"
-          nodeStrokeColor="hsl(var(--primary))"
-          nodeColor="hsl(var(--primary)/0.2)"
+          nodeColor={(node) => {
+            const type = node.type as keyof typeof nodeStyles
+            switch (type) {
+              case 'start': return '#16a34a'
+              case 'roadmap': return '#2563eb'
+              case 'practice': return '#d97706'
+              case 'tutor': return '#9333ea'
+              case 'test': return '#dc2626'
+              case 'analysis': return '#0891b2'
+              case 'completed': return '#059669'
+              default: return '#64748b'
+            }
+          }}
           maskColor="hsl(var(--background)/0.8)"
         />
         <Background
@@ -213,7 +243,33 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
           color="hsl(var(--muted-foreground)/0.3)"
         />
       </ReactFlow>
-    </div>
+
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Delete Node?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete <span className="font-bold text-foreground">{nodeToDelete?.data.label}</span>? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2 sm:justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteNode}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete Node
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div >
   )
 }
 

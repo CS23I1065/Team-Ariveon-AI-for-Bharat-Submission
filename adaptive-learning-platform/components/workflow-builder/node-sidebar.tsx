@@ -2,16 +2,17 @@
 
 import { DragEvent } from 'react'
 import { cn } from '@/lib/utils'
-import { 
-  BookOpen, 
-  CheckSquare, 
-  MessageSquare, 
-  RefreshCw, 
-  GitBranch,
+import {
+  BookOpen,
+  Brain,
+  CheckSquare,
   Play,
-  Target,
   GripVertical,
-  Search
+  Search,
+  Map,
+  FileCheck,
+  BarChart,
+  CheckCircle2
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -20,7 +21,6 @@ import { useState } from 'react'
 interface NodeTypeItem {
   type: string
   label: string
-  description: string
   icon: React.ElementType
   color: string
   bgColor: string
@@ -29,57 +29,50 @@ interface NodeTypeItem {
 const nodeTypesList: NodeTypeItem[] = [
   {
     type: 'start',
-    label: 'Start',
-    description: 'Beginning of workflow',
+    label: 'Start Node',
     icon: Play,
     color: 'text-green-600',
     bgColor: 'bg-green-100 dark:bg-green-900/30',
   },
   {
-    type: 'topic',
-    label: 'Topic',
-    description: 'Learning content module',
-    icon: BookOpen,
+    type: 'roadmap',
+    label: 'Roadmap Node',
+    icon: Map,
     color: 'text-blue-600',
     bgColor: 'bg-blue-100 dark:bg-blue-900/30',
   },
   {
-    type: 'practice',
-    label: 'Practice',
-    description: 'Quiz or assessment',
-    icon: CheckSquare,
-    color: 'text-amber-600',
-    bgColor: 'bg-amber-100 dark:bg-amber-900/30',
-  },
-  {
     type: 'tutor',
-    label: 'AI Tutor',
-    description: 'Conversational tutoring',
-    icon: MessageSquare,
+    label: 'AI Tutor Node',
+    icon: Brain,
     color: 'text-purple-600',
     bgColor: 'bg-purple-100 dark:bg-purple-900/30',
   },
   {
-    type: 'remediation',
-    label: 'Remediation',
-    description: 'Retry and re-learn',
-    icon: RefreshCw,
-    color: 'text-rose-600',
-    bgColor: 'bg-rose-100 dark:bg-rose-900/30',
+    type: 'practice',
+    label: 'Practice Node',
+    icon: BookOpen,
+    color: 'text-amber-600',
+    bgColor: 'bg-amber-100 dark:bg-amber-900/30',
   },
   {
-    type: 'condition',
-    label: 'Condition',
-    description: 'Branch based on result',
-    icon: GitBranch,
+    type: 'test',
+    label: 'Test Node',
+    icon: CheckSquare,
+    color: 'text-red-600',
+    bgColor: 'bg-red-100 dark:bg-red-900/30',
+  },
+  {
+    type: 'analysis',
+    label: 'Analysis Node',
+    icon: BarChart,
     color: 'text-cyan-600',
     bgColor: 'bg-cyan-100 dark:bg-cyan-900/30',
   },
   {
-    type: 'end',
-    label: 'Complete',
-    description: 'End of workflow',
-    icon: Target,
+    type: 'completed',
+    label: 'Completed Node',
+    icon: CheckCircle2,
     color: 'text-emerald-600',
     bgColor: 'bg-emerald-100 dark:bg-emerald-900/30',
   },
@@ -94,8 +87,7 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
 
   const filteredNodes = nodeTypesList.filter(
     (node) =>
-      node.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      node.description.toLowerCase().includes(searchQuery.toLowerCase())
+      node.label.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const onDragStart = (event: DragEvent<HTMLDivElement>, nodeType: string, label: string) => {
@@ -157,9 +149,6 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm">{node.label}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {node.description}
-                    </p>
                   </div>
                 </div>
               </div>
@@ -173,13 +162,6 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
           )}
         </div>
       </ScrollArea>
-
-      {/* Tips */}
-      <div className="p-4 border-t bg-muted/30">
-        <p className="text-xs text-muted-foreground">
-          💡 <strong>Tip:</strong> Connect nodes by dragging from the output handle (right) to input handle (left)
-        </p>
-      </div>
     </div>
   )
 }

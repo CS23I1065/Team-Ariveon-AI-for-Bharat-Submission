@@ -2,14 +2,16 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { authApi } from '@/lib/api'
 
 interface User {
   id: string
   email: string
   name: string
   learning_preferences?: {
-    learning_style: 'socratic' | 'guided' | 'direct'
-    level: 'beginner' | 'intermediate' | 'advanced'
+    learning_style?: string
+    pace?: string
+    preferred_difficulty?: string
   }
 }
 
@@ -23,12 +25,14 @@ interface AuthState {
     name: string
     email: string
     password: string
-    learning_preferences: {
-      learning_style: 'socratic' | 'guided' | 'direct'
-      level: 'beginner' | 'intermediate' | 'advanced'
+    learning_preferences?: {
+      learning_style?: string
+      pace?: string
+      preferred_difficulty?: string
     }
   }) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
+  loadUser: () => Promise<void>
   clearError: () => void
 }
 
@@ -43,20 +47,16 @@ export const useAuthStore = create<AuthState>()(
       login: async (credentials) => {
         set({ isLoading: true, error: null })
         try {
-          // TODO: Replace with actual API call
-          // Simulate API call
-          await new Promise((resolve) => setTimeout(resolve, 500))
-          
-          const mockUser: User = {
-            id: '1',
-            email: credentials.email,
-            name: credentials.email.split('@')[0],
-          }
-          const mockToken = 'mock-jwt-token-' + Date.now()
-          
-          set({ user: mockUser, token: mockToken, isLoading: false })
-        } catch (error) {
-          set({ error: 'Invalid email or password', isLoading: false })
+          const response = await authApi.login(credentials)
+          set({ 
+            user: response.user, 
+            token: response.token, 
+            isLoading: false,
+            error: null
+          })
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.error || 'Invalid email or password'
+          set({ error: errorMessage, isLoading: false })
           throw error
         }
       },
@@ -64,27 +64,38 @@ export const useAuthStore = create<AuthState>()(
       register: async (data) => {
         set({ isLoading: true, error: null })
         try {
-          // TODO: Replace with actual API call
-          // Simulate API call
-          await new Promise((resolve) => setTimeout(resolve, 500))
-          
-          const mockUser: User = {
-            id: '1',
-            email: data.email,
-            name: data.name,
-            learning_preferences: data.learning_preferences,
-          }
-          const mockToken = 'mock-jwt-token-' + Date.now()
-          
-          set({ user: mockUser, token: mockToken, isLoading: false })
-        } catch (error) {
-          set({ error: 'Registration failed. Please try again.', isLoading: false })
+          const response = await authApi.register(data)
+          set({ 
+            user: response.user, 
+            token: response.token, 
+            isLoading: false,
+            error: null
+          })
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.error || 'Registration failed. Please try again.'
+          set({ error: errorMessage, isLoading: false })
           throw error
         }
       },
 
-      logout: () => {
-        set({ user: null, token: null })
+      logout: async () => {
+        try {
+          await authApi.logout()
+        } catch (error) {
+          console.error('Logout error:', error)
+        } finally {
+          set({ user: null, token: null })
+        }
+      },
+
+      loadUser: async () => {
+        set({ isLoading: true })
+        try {
+          const user = await authApi.getCurrentUser()
+          set({ user, isLoading: false })
+        } catch (error) {
+          set({ user: null, token: null, isLoading: false })
+        }
       },
 
       clearError: () => {

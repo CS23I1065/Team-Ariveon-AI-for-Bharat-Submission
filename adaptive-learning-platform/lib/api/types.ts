@@ -86,12 +86,20 @@ export interface TutorSession {
 }
 
 export interface CreateTutorSessionRequest {
+  workflow_id?: string
   subtopic_id: string
-  context?: string
+  user_profile?: any
+  current_lesson?: {
+    topic: string
+    outcome: string
+    roadmap_step: number
+  }
+  mistake_context?: any[]
 }
 
 export interface UpdateTutorSessionRequest {
-  user_message: string
+  message: string
+  role: 'user' | 'assistant'
 }
 
 // Practice types
@@ -105,9 +113,12 @@ export interface Question {
 }
 
 export interface GeneratePracticeRequest {
-  subtopic_id: string
+  workflow_id: string
+  topic: string
+  covered_units: string[]
+  test_mode: 'adaptive' | 'standard' | 'comprehensive'
   num_questions?: number
-  difficulty?: 'easy' | 'medium' | 'hard'
+  learning_depth?: 'beginner' | 'intermediate' | 'advanced'
 }
 
 export interface GeneratePracticeResponse {
@@ -139,4 +150,40 @@ export interface SubmitPracticeResponse {
   results: QuestionResult[]
   confidence_after: number
   next_action: 'continue' | 'remediation' | 'complete'
+}
+
+// Workflow Template types
+export interface WorkflowTemplate {
+  id: string
+  name: string
+  description: string
+  duration_weeks: number
+  difficulty_level: 'beginner' | 'intermediate' | 'advanced'
+  nodes: WorkflowNode[]
+}
+
+// Workflow Node types
+export interface WorkflowNode {
+  id: string
+  workflow_id: string
+  node_type: 'roadmap' | 'tutor' | 'practice' | 'evaluator' | 'mistake_analysis'
+  order_index: number
+  input_data?: any
+  output_data?: any
+  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'skipped'
+  started_at?: string
+  completed_at?: string
+  error_message?: string
+  retry_count: number
+}
+
+// Workflow Status types
+export interface WorkflowStatus {
+  workflow_id: string
+  status: 'pending' | 'in_progress' | 'completed' | 'failed'
+  current_node_id?: string
+  current_node?: WorkflowNode
+  completed_nodes: WorkflowNode[]
+  pending_nodes: WorkflowNode[]
+  progress_percentage: number
 }

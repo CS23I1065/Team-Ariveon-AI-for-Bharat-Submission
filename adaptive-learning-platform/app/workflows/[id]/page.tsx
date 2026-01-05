@@ -1,8 +1,7 @@
 "use client"
 
 import { use, useEffect, useState } from "react"
-import { mockWorkflows, mockSubtopicProgress, mockWorkflowProgress } from "@/lib/mock-data"
-import type { WorkflowProgress, Workflow, SubtopicProgress } from "@/lib/api/types"
+import type { WorkflowProgress, Workflow, SubtopicProgress, Topic } from "@/lib/api/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -28,24 +27,46 @@ import {
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ProtectedRoute } from "@/components/auth/protected-route"
+import { workflowsApi } from "@/lib/api"
+import { toast } from "sonner"
 
 export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
-  const [workflow, setWorkflow] = useState<Workflow | null>(null)
-  const [progress, setProgress] = useState<SubtopicProgress[]>([])
+  const [workflow, setWorkflow] = useState<any | null>(null)
+  const [progress, setProgress] = useState<any[]>([])
+  const [statistics, setStatistics] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Find the workflow by ID from mock data
-    const timer = setTimeout(() => {
-      const foundWorkflow = mockWorkflows.find((w) => w.id === id) || mockWorkflows[0]
-      const workflowProgress = mockWorkflowProgress.find((p) => p.workflow.id === id) || mockWorkflowProgress[0]
-      setWorkflow(foundWorkflow)
-      setProgress(workflowProgress?.progress || [])
-      setIsLoading(false)
-    }, 500)
-    return () => clearTimeout(timer)
+    loadWorkflowDetails()
   }, [id])
+
+  const loadWorkflowDetails = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+      
+      const [workflowData, progressData] = await Promise.all([
+        workflowsApi.getDetails(id),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/progress/workflow/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        }).then(res => res.json()).catch(() => ({ data: { progress: [], statistics: {} } }))
+      ])
+      
+      setWorkflow(workflowData)
+      setProgress(progressData.data?.progress || [])
+      setStatistics(progressData.data?.statistics || {})
+    } catch (error: any) {
+      console.error('Failed to load workflow details:', error)
+      setError(error.response?.data?.message || 'Failed to load workflow details')
+      toast.error('Failed to load workflow details')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -57,30 +78,73 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
     )
   }
 
-  if (!workflow) return null
+  if (error || !workflow) {
+    return (
+      <ProtectedRoute>
+        <div className="flex h-screen items-center justify-center flex-col gap-4">
+          <AlertCircle className="h-12 w-12 text-destructive" />
+          <p className="text-lg font-semibold">{error || 'Workflow not found'}</p>
+          <Button asChild>
+            <Link href="/workflows">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Workflows
+            </Link>
+          </Button>
+        </div>
+      </ProtectedRoute>
+    )
+  }
 
   const getSubtopicStatus = (subtopicId: string) => {
-    const p = progress.find((p) => p.subtopic_id === subtopicId)
+    const p = progress.find((p: any) => p.subtopic_id === subtopicId)
     return p?.status || "not_started"
   }
 
   const getSubtopicProgress = (subtopicId: string) => {
-    return progress.find((p) => p.subtopic_id === subtopicId)
+    return progress.find((p: any) => p.subtopic_id === subtopicId)
   }
 
-  // Calculate statistics
-  const allSubtopics = workflow.topics.flatMap((t) => t.subtopics)
-  const completedCount = progress.filter((p) => p.status === "completed").length
-  const inProgressCount = progress.filter((p) => p.status === "in_progress").length
-  const totalHours = Math.round(progress.reduce((acc, p) => acc + p.time_spent_seconds, 0) / 3600)
-  const avgConfidence = Math.round(
-    progress.filter((p) => p.confidence > 0).reduce((acc, p) => acc + p.confidence, 0) /
-    (progress.filter((p) => p.confidence > 0).length || 1)
+  // Get subtopics from workflow - backend stores them separately
+  const subtopics = (workflow as any).subtopics || []
+  
+  // Group subtopics by parent_topic to create topics hierarchy
+  const topicsMap = new Map<string, any[]>()
+  subtopics.forEach((sub: any) => {
+    const parentTopic = sub.parent_topic || 'General'
+    if (!topicsMap.has(parentTopic)) {
+      topicsMap.set(parentTopic, [])
+    }
+    topicsMap.get(parentTopic)!.push(sub)
+  })
+  
+  // Create topics array from grouped subtopics
+  const topics: Topic[] = Array.from(topicsMap.entries()).map(([name, subs], index) => ({
+    id: `topic-${index}`,
+    name,
+    description: `Learn ${name}`,
+    order: index + 1,
+    subtopics: subs.map((sub: any, subIndex: number) => ({
+      id: sub.id,
+      name: sub.title,
+      description: sub.description || '',
+      order: sub.order_index || subIndex + 1,
+      estimated_time_minutes: sub.estimated_duration_minutes || 30
+    }))
+  }))
+  
+  // Calculate statistics from backend data or fallback to local calculation
+  const allSubtopics = subtopics
+  const completedCount = statistics?.completed || progress.filter((p: any) => p.status === "completed").length
+  const inProgressCount = statistics?.in_progress || progress.filter((p: any) => p.status === "in_progress").length
+  const totalHours = statistics?.total_time_spent_hours || Math.round(progress.reduce((acc: number, p: any) => acc + (p.time_spent_seconds || 0), 0) / 3600)
+  const avgConfidence = statistics?.average_confidence || Math.round(
+    progress.filter((p: any) => (p.confidence_score || 0) > 0).reduce((acc: number, p: any) => acc + (p.confidence_score || 0), 0) /
+    (progress.filter((p: any) => (p.confidence_score || 0) > 0).length || 1)
   )
-  const completionPercentage = Math.round((completedCount / allSubtopics.length) * 100)
+  const completionPercentage = statistics?.completion_percentage || Math.round((completedCount / (allSubtopics.length || 1)) * 100)
 
   // Find next subtopic to continue
-  const nextSubtopic = allSubtopics.find((s) => {
+  const nextSubtopic = allSubtopics.find((s: any) => {
     const status = getSubtopicStatus(s.id)
     return status === "in_progress" || status === "not_started"
   })
@@ -102,7 +166,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                 <span>•</span>
                 <span>{completedCount} / {allSubtopics.length} Completed</span>
                 <span>•</span>
-                <span>{workflow.topics.length} Topics</span>
+                <span>{topics.length} Topics</span>
               </div>
             </div>
           </div>
@@ -195,8 +259,8 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                 </TabsList>
 
                 <TabsContent value="roadmap" className="space-y-4">
-                  <Accordion type="multiple" defaultValue={workflow.topics.map(t => t.id)} className="space-y-4">
-                    {workflow.topics.map((topic, topicIndex) => {
+                  <Accordion type="multiple" defaultValue={topics.map(t => t.id)} className="space-y-4">
+                    {topics.map((topic, topicIndex) => {
                       const topicSubtopics = topic.subtopics
                       const topicCompleted = topicSubtopics.filter(
                         (s) => getSubtopicStatus(s.id) === "completed"
@@ -255,7 +319,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                                             ? "bg-green-500 border-green-500 text-white"
                                             : status === "in_progress"
                                               ? "bg-blue-500 border-blue-500 text-white"
-                                              : status === "needs_remediation"
+                                              : status === "struggling"
                                                 ? "bg-destructive border-destructive text-white"
                                                 : "border-muted-foreground/30 group-hover:border-primary",
                                         )}
@@ -277,15 +341,15 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                                               "text-xs font-bold",
                                               status === "completed" && "border-green-500 text-green-600",
                                               status === "in_progress" && "border-blue-500 text-blue-600",
-                                              status === "needs_remediation" && "border-destructive text-destructive",
+                                              status === "struggling" && "border-destructive text-destructive",
                                             )}
                                           >
                                             {status.replace("_", " ")}
                                           </Badge>
-                                          {prog && prog.confidence > 0 && (
+                                          {prog && (prog.confidence_score || prog.confidence || 0) > 0 && (
                                             <span className="text-xs text-muted-foreground flex items-center gap-1">
                                               <TrendingUp className="h-3 w-3 text-green-500" />
-                                              {prog.confidence}% confidence
+                                              {prog.confidence_score || prog.confidence}% confidence
                                             </span>
                                           )}
                                           <span className="text-xs text-muted-foreground flex items-center gap-1">

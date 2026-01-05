@@ -18,14 +18,41 @@ export default function RegisterPage() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [learningStyle, setLearningStyle] = useState<"socratic" | "guided" | "direct">("guided")
-  const [level, setLevel] = useState<"beginner" | "intermediate" | "advanced">("beginner")
+  const [learningStyle, setLearningStyle] = useState("visual")
+  const [pace, setPace] = useState("medium")
+  const [difficulty, setDifficulty] = useState("intermediate")
+  const [passwordError, setPasswordError] = useState("")
 
   const { register, isLoading, error, clearError } = useAuthStore()
   const router = useRouter()
 
+  const validatePassword = (pwd: string) => {
+    if (pwd.length < 8) {
+      return "Password must be at least 8 characters"
+    }
+    if (!/[A-Z]/.test(pwd)) {
+      return "Password must contain at least one uppercase letter"
+    }
+    if (!/[a-z]/.test(pwd)) {
+      return "Password must contain at least one lowercase letter"
+    }
+    if (!/[0-9]/.test(pwd)) {
+      return "Password must contain at least one number"
+    }
+    return ""
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Validate password
+    const pwdError = validatePassword(password)
+    if (pwdError) {
+      setPasswordError(pwdError)
+      toast.error(pwdError)
+      return
+    }
+    
     try {
       await register({
         name,
@@ -33,7 +60,8 @@ export default function RegisterPage() {
         password,
         learning_preferences: {
           learning_style: learningStyle,
-          level: level,
+          pace: pace,
+          preferred_difficulty: difficulty,
         },
       })
       toast.success("Account created successfully!")
@@ -60,9 +88,14 @@ export default function RegisterPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm font-medium flex items-center gap-2 mb-4">
-                <AlertCircle className="h-4 w-4" />
-                {error}
+              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium space-y-1">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-semibold">Registration failed</p>
+                    <p className="text-xs mt-1">{error}</p>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -116,40 +149,68 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value)
+                    setPasswordError(validatePassword(e.target.value))
                     if (error) clearError()
                   }}
                   required
                 />
+              </div>
+              {passwordError && (
+                <p className="text-xs text-destructive mt-1">{passwordError}</p>
+              )}
+              <div className="text-xs text-muted-foreground space-y-1 mt-2">
+                <p>Password must contain:</p>
+                <ul className="list-disc list-inside space-y-0.5 ml-2">
+                  <li className={password.length >= 8 ? "text-green-600" : ""}>At least 8 characters</li>
+                  <li className={/[A-Z]/.test(password) ? "text-green-600" : ""}>One uppercase letter</li>
+                  <li className={/[a-z]/.test(password) ? "text-green-600" : ""}>One lowercase letter</li>
+                  <li className={/[0-9]/.test(password) ? "text-green-600" : ""}>One number</li>
+                </ul>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="space-y-2">
                 <Label>Learning Style</Label>
-                <Select value={learningStyle} onValueChange={(v: any) => setLearningStyle(v)}>
+                <Select value={learningStyle} onValueChange={setLearningStyle}>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Select style" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="socratic">Socratic</SelectItem>
-                    <SelectItem value="guided">Guided</SelectItem>
-                    <SelectItem value="direct">Direct</SelectItem>
+                    <SelectItem value="visual">Visual</SelectItem>
+                    <SelectItem value="auditory">Auditory</SelectItem>
+                    <SelectItem value="kinesthetic">Kinesthetic</SelectItem>
+                    <SelectItem value="reading_writing">Reading/Writing</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Experience Level</Label>
-                <Select value={level} onValueChange={(v: any) => setLevel(v)}>
+                <Label>Pace</Label>
+                <Select value={pace} onValueChange={setPace}>
                   <SelectTrigger className="h-11">
-                    <SelectValue placeholder="Select level" />
+                    <SelectValue placeholder="Select pace" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="beginner">Beginner</SelectItem>
-                    <SelectItem value="intermediate">Intermediate</SelectItem>
-                    <SelectItem value="advanced">Advanced</SelectItem>
+                    <SelectItem value="slow">Slow</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="fast">Fast</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <Label>Difficulty Level</Label>
+              <Select value={difficulty} onValueChange={setDifficulty}>
+                <SelectTrigger className="h-11">
+                  <SelectValue placeholder="Select difficulty" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="beginner">Beginner</SelectItem>
+                  <SelectItem value="intermediate">Intermediate</SelectItem>
+                  <SelectItem value="advanced">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="flex items-center space-x-2 pt-2">

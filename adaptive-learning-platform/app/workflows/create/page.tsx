@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Node, Edge } from 'reactflow'
 import { WorkflowCanvas } from '@/components/workflow-builder/workflow-canvas'
@@ -9,14 +9,15 @@ import { ChatBar } from '@/components/workflow-builder/chat-bar'
 import { WorkflowNodeData } from '@/components/workflow-builder/custom-nodes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
-  ArrowLeft, 
-  Save, 
-  Wand2, 
-  Brain, 
+import {
+  ArrowLeft,
+  Save,
+  Wand2,
+  Brain,
   Loader2,
   Sparkles,
-  CheckCircle2
+  CheckCircle2,
+  Play
 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -28,14 +29,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { workflowsApi } from '@/lib/api'
 
 export default function CreateWorkflowPage() {
   const router = useRouter()
   const [workflowName, setWorkflowName] = useState('My Learning Path')
+  const [userIntent, setUserIntent] = useState('')
   const [nodes, setNodes] = useState<Node<WorkflowNodeData>[]>([])
   const [edges, setEdges] = useState<Edge[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
+  const [generatedWorkflowId, setGeneratedWorkflowId] = useState<string | null>(null)
+
+  useEffect(() => {
+    toast.success('Welcome back!')
+  }, [])
 
   const handleNodesChange = useCallback((newNodes: Node<WorkflowNodeData>[]) => {
     setNodes(newNodes)
@@ -47,72 +55,206 @@ export default function CreateWorkflowPage() {
 
   const handleAIMessage = useCallback(async (message: string) => {
     setIsProcessing(true)
-    
-    // Simulate AI processing - in production, this would call the backend
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    
-    // Get canvas methods
-    const canvas = (window as any).__workflowCanvas
-    
-    if (message.toLowerCase().includes('typescript') || message.toLowerCase().includes('learning path')) {
-      // AI generates a TypeScript learning path
-      const topicId1 = canvas.addNode('topic', 'TypeScript Basics', 'Variables, types, interfaces', 350, 100)
-      const topicId2 = canvas.addNode('topic', 'Functions & Generics', 'Advanced function patterns', 350, 220)
-      const practiceId = canvas.addNode('practice', 'Practice Quiz', 'Test your knowledge', 600, 160)
-      const tutorId = canvas.addNode('tutor', 'AI Tutor Session', 'Get help with concepts', 600, 280)
-      const topicId3 = canvas.addNode('topic', 'React with TypeScript', 'Component typing, hooks', 850, 160)
-      const endId = canvas.addNode('end', 'Complete', 'Finish learning path', 1100, 160)
+    setUserIntent(message)
+
+    try {
+      // Call the backend AI to generate workflow
+      toast.info('AI is generating your learning path...')
+      const response = await workflowsApi.generate({ user_intent: message })
       
-      // Connect nodes
-      setTimeout(() => {
-        canvas.connectNodes('start-1', topicId1)
-        canvas.connectNodes(topicId1, topicId2)
-        canvas.connectNodes(topicId2, practiceId)
-        canvas.connectNodes(practiceId, tutorId)
-        canvas.connectNodes(tutorId, topicId3)
-        canvas.connectNodes(topicId3, endId)
-      }, 100)
+      console.log('Workflow generation response:', response)
       
-      toast.success('AI generated a TypeScript learning path! 🎉')
-    } else if (message.toLowerCase().includes('practice') || message.toLowerCase().includes('quiz')) {
-      // Add a practice node
-      canvas.addNode('practice', 'Practice Quiz', 'Test your knowledge', 500, 300)
-      toast.success('Added a practice quiz node!')
-    } else if (message.toLowerCase().includes('remediation')) {
-      // Add remediation flow
-      const conditionId = canvas.addNode('condition', 'Check Score', 'Pass or fail?', 500, 200)
-      const remedId = canvas.addNode('remediation', 'Review Material', 'Extra practice', 500, 350)
+      toast.success('AI generated your learning path! 🎉')
+      setGeneratedWorkflowId(response.workflow.id)
+      setWorkflowName(response.workflow.user_intent)
+      
+      // Visualize the generated workflow nodes on the canvas
+      const canvas = (window as any).__workflowCanvas
+      if (canvas && response.nodes) {
+        console.log('Visualizing nodes:', response.nodes)
+        
+        // Add workflow nodes to canvas
+        const nodeIds: string[] = []
+        let xPosition = 300
+        const yPosition = 250
+        
+        response.nodes.forEach((node: any, index: number) => {
+          const nodeId = canvas.addNode(
+            node.type,
+            node.label,
+            node.description,
+            xPosition,
+            yPosition
+          )
+          nodeIds.push(nodeId)
+          xPosition += 200
+        })
+        
+        // Connect nodes sequentially
+        setTimeout(() => {
+          // Connect start to first node
+          if (nodeIds.length > 0) {
+            canvas.connectNodes('start-1', nodeIds[0])
+          }
+          
+          // Connect all nodes in sequence
+          for (let i = 0; i < nodeIds.length - 1; i++) {
+            canvas.connectNodes(nodeIds[i], nodeIds[i + 1])
+          }
+          
+          // Connect last node to end
+          if (nodeIds.length > 0) {
+            const endId = canvas.addNode(
+              'end',
+              'Complete',
+              'Workflow completed',
+              xPosition,
+              yPosition
+            )
+            canvas.connectNodes(nodeIds[nodeIds.length - 1], endId)
+          }
+        }, 100)
+        
+        toast.success('Workflow nodes visualized! Review and edit before starting.', { duration: 5000 })
+      }
+      
+      // Auto-show success dialog after generation
       setTimeout(() => {
-        canvas.connectNodes(conditionId, remedId)
-      }, 100)
-      toast.success('Added remediation flow!')
-    } else {
-      // Generic response - add a topic
-      canvas.addNode('topic', 'New Topic', 'Click to edit', 400, 300)
-      toast.success('Added a new topic node!')
+        setShowSuccessDialog(true)
+      }, 1000)
+    } catch (error: any) {
+      console.error('Workflow generation failed:', error)
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to generate workflow'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
     }
-    
-    setIsProcessing(false)
   }, [])
 
   const handleSave = async () => {
+    if (!generatedWorkflowId) {
+      toast.error('Please generate a workflow first')
+      return
+    }
+
     setIsProcessing(true)
-    
-    // Simulate saving - in production, this would call the backend API
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    toast.success('Workflow saved!')
-    setIsProcessing(false)
+
+    try {
+      await workflowsApi.update(generatedWorkflowId, {
+        metadata: { 
+          name: workflowName,
+          saved_at: new Date().toISOString()
+        }
+      })
+      toast.success('Workflow saved!')
+    } catch (error) {
+      console.error('Save failed:', error)
+      toast.error('Failed to save workflow')
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const handleStartWorkflow = async () => {
+    if (!generatedWorkflowId) {
+      toast.error('Please generate a workflow first')
+      return
+    }
+
+    setIsProcessing(true)
+
+    try {
+      toast.info('Starting workflow execution...')
+      await workflowsApi.start(generatedWorkflowId)
+      toast.success('Workflow execution started!')
+      router.push(`/workflows/${generatedWorkflowId}`)
+    } catch (error: any) {
+      console.error('Start workflow failed:', error)
+      toast.error(error.response?.data?.message || 'Failed to start workflow')
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   const handleGenerate = async () => {
+    if (!userIntent && !generatedWorkflowId) {
+      toast.error('Please describe what you want to learn using the chat below')
+      return
+    }
+
+    if (generatedWorkflowId) {
+      // Already generated, just show the dialog
+      setShowSuccessDialog(true)
+      return
+    }
+
     setIsProcessing(true)
-    
-    // Simulate generation - in production, this would call the backend
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setShowSuccessDialog(true)
-    setIsProcessing(false)
+
+    try {
+      toast.info('AI is generating your learning workflow...')
+      const response = await workflowsApi.generate({ user_intent: userIntent || workflowName })
+      
+      console.log('Workflow generation response:', response)
+      
+      setGeneratedWorkflowId(response.workflow.id)
+      
+      // Visualize the generated workflow nodes on the canvas
+      const canvas = (window as any).__workflowCanvas
+      if (canvas && response.nodes) {
+        console.log('Visualizing nodes:', response.nodes)
+        
+        // Add workflow nodes to canvas
+        const nodeIds: string[] = []
+        let xPosition = 300
+        const yPosition = 250
+        
+        response.nodes.forEach((node: any, index: number) => {
+          const nodeId = canvas.addNode(
+            node.type,
+            node.label,
+            node.description,
+            xPosition,
+            yPosition
+          )
+          nodeIds.push(nodeId)
+          xPosition += 200
+        })
+        
+        // Connect nodes sequentially
+        setTimeout(() => {
+          // Connect start to first node
+          if (nodeIds.length > 0) {
+            canvas.connectNodes('start-1', nodeIds[0])
+          }
+          
+          // Connect all nodes in sequence
+          for (let i = 0; i < nodeIds.length - 1; i++) {
+            canvas.connectNodes(nodeIds[i], nodeIds[i + 1])
+          }
+          
+          // Connect last node to end
+          if (nodeIds.length > 0) {
+            const endId = canvas.addNode(
+              'end',
+              'Complete',
+              'Workflow completed',
+              xPosition,
+              yPosition
+            )
+            canvas.connectNodes(nodeIds[nodeIds.length - 1], endId)
+          }
+        }, 100)
+      }
+      
+      setShowSuccessDialog(true)
+      toast.success('Workflow generated! Review the nodes and click "Start Workflow" when ready.')
+    } catch (error: any) {
+      console.error('Generation failed:', error)
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to generate roadmap'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   return (
@@ -143,20 +285,20 @@ export default function CreateWorkflowPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-3">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={handleSave}
-              disabled={isProcessing}
+              disabled={isProcessing || !generatedWorkflowId}
             >
               <Save className="h-4 w-4 mr-2" />
               Save Draft
             </Button>
-            <Button 
+            <Button
               className="gradient-primary shadow-lg shadow-primary/25"
               onClick={handleGenerate}
-              disabled={isProcessing || nodes.length < 2}
+              disabled={isProcessing}
             >
               {isProcessing ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -172,16 +314,16 @@ export default function CreateWorkflowPage() {
         <div className="flex-1 flex overflow-hidden">
           {/* Sidebar */}
           <NodeSidebar />
-          
+
           {/* Canvas */}
-          <WorkflowCanvas 
+          <WorkflowCanvas
             onNodesChange={handleNodesChange}
             onEdgesChange={handleEdgesChange}
           />
         </div>
 
         {/* Chat Bar */}
-        <ChatBar 
+        <ChatBar
           onSendMessage={handleAIMessage}
           isProcessing={isProcessing}
         />
@@ -193,25 +335,42 @@ export default function CreateWorkflowPage() {
               <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
-              <DialogTitle className="text-center text-xl">Roadmap Generated!</DialogTitle>
+              <DialogTitle className="text-center text-xl">Workflow Generated!</DialogTitle>
               <DialogDescription className="text-center">
-                Your learning path has been created successfully. Start your journey now!
+                Review the workflow nodes on the canvas. You can edit node configurations or start execution when ready.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3 mt-4">
-              <Button 
+              <Button
                 className="gradient-primary w-full"
-                onClick={() => router.push('/workflows/wf-1')}
+                onClick={handleStartWorkflow}
+                disabled={isProcessing}
               >
-                <Sparkles className="h-4 w-4 mr-2" />
-                Start Learning
+                {isProcessing ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 mr-2 fill-current" />
+                )}
+                Start Workflow Execution
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="w-full"
-                onClick={() => setShowSuccessDialog(false)}
+                onClick={() => {
+                  setShowSuccessDialog(false)
+                }}
               >
                 Continue Editing
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  setShowSuccessDialog(false)
+                  router.push('/workflows')
+                }}
+              >
+                View All Workflows
               </Button>
             </div>
           </DialogContent>

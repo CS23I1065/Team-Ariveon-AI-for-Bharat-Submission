@@ -15,6 +15,31 @@ import logger, { logWorkflow } from '../utils/logger';
 
 const router = express.Router();
 
+// Helper functions for node visualization
+function getNodeLabel(nodeType: string): string {
+  const labels: Record<string, string> = {
+    roadmap: 'Generate Roadmap',
+    tutor_prompt_generator: 'Prepare Tutor',
+    tutor: 'Interactive Learning',
+    practice: 'Practice Problems',
+    evaluator: 'Evaluate Performance',
+    mistake_analysis: 'Analyze Mistakes',
+  };
+  return labels[nodeType] || nodeType;
+}
+
+function getNodeDescription(nodeType: string, generation: any): string {
+  const descriptions: Record<string, string> = {
+    roadmap: `Create a structured ${generation.estimatedWeeks}-week learning roadmap for ${generation.topic}`,
+    tutor_prompt_generator: `Generate personalized tutor prompts based on ${generation.learningMode} learning style`,
+    tutor: `Interactive AI tutor sessions to teach concepts step-by-step`,
+    practice: `Practice problems to reinforce understanding`,
+    evaluator: `Automated evaluation of practice attempts`,
+    mistake_analysis: `Deep analysis of mistakes and remediation planning`,
+  };
+  return descriptions[nodeType] || '';
+}
+
 // All workflow routes require authentication
 router.use(authMiddleware);
 
@@ -39,14 +64,25 @@ router.post(
       user_intent
     );
 
-    // Get the complete workflow
+    // Get the complete workflow with nodes
     const workflow = await WorkflowManager.getWorkflowById(workflowId);
+    const workflowNodes = await WorkflowManager.getWorkflowNodes(workflowId);
 
     logWorkflow('generated', workflowId, userId);
 
+    // Return workflow with detailed node information for visualization
     res.status(201).json({
       message: 'Workflow generated successfully',
       workflow,
+      nodes: workflowNodes.map(node => ({
+        id: node.id,
+        type: node.node_type,
+        order: node.order_index,
+        status: node.status,
+        config: node.input_data,
+        label: getNodeLabel(node.node_type),
+        description: getNodeDescription(node.node_type, generation),
+      })),
       generation: {
         topic: generation.topic,
         learningMode: generation.learningMode,
@@ -54,6 +90,7 @@ router.post(
         difficultyLevel: generation.difficultyLevel,
         rationale: generation.rationale,
         nodeCount: generation.nodes.length,
+        nodes: generation.nodes,
       },
     });
   })
@@ -304,6 +341,42 @@ router.delete(
 
     res.json({
       message: 'Workflow deleted successfully',
+    });
+  })
+);
+
+/**
+ * Update workflow node configuration
+ * PUT /api/workflows/:id/nodes/:nodeId
+ */
+router.put(
+  '/:id/nodes/:nodeId',
+  validate(idParamSchema, 'params'),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    const { id, nodeId } = req.params;
+    const { config } = req.body;
+
+    if (!userId) {
+      throw new AppError('User not authenticated', 401);
+    }
+
+    // Verify ownership
+    const workflow = await WorkflowManager.getWorkflowById(id);
+    if (workflow.user_id !== userId) {
+      throw new AppError('Unauthorized access to workflow', 403);
+    }
+
+    // Update node configuration
+    await WorkflowManager.updateWorkflowNode(nodeId, {
+      input_data: config,
+    });
+
+    const updatedNode = await WorkflowManager.getWorkflowNodeById(nodeId);
+
+    res.json({
+      message: 'Node configuration updated',
+      node: updatedNode,
     });
   })
 );

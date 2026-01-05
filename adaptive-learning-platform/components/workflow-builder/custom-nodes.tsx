@@ -1,38 +1,45 @@
 'use client'
 
-import { memo } from 'react'
-import { Handle, Position, NodeProps } from 'reactflow'
+import { memo, useCallback } from 'react'
+import { Handle, Position, NodeProps, useReactFlow } from 'reactflow'
 import { cn } from '@/lib/utils'
-import { 
-  BookOpen, 
-  Brain, 
-  CheckSquare, 
-  RefreshCw, 
-  GitBranch, 
+import {
+  BookOpen,
+  Brain,
+  CheckSquare,
   Play,
-  MessageSquare,
   Target,
   Sparkles,
-  GripVertical
+  GripVertical,
+  Map,
+  FileCheck,
+  BarChart,
+  CheckCircle2
 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // Node type definitions
-export type WorkflowNodeType = 
+export type WorkflowNodeType =
   | 'start'
-  | 'topic' 
-  | 'practice' 
-  | 'tutor' 
-  | 'remediation' 
-  | 'condition'
-  | 'end'
+  | 'roadmap'
+  | 'tutor'
+  | 'practice'
+  | 'test'
+  | 'analysis'
+  | 'completed'
 
 export interface WorkflowNodeData {
   label: string
   description?: string
   config?: Record<string, any>
+  // New configuration fields
+  days?: string
+  questionType?: 'subjective' | 'objective'
+  learningMode?: 'guided' | 'direct'
 }
 
-const nodeStyles: Record<WorkflowNodeType, { 
+export const nodeStyles: Record<WorkflowNodeType, {
   icon: React.ElementType
   color: string
   bgColor: string
@@ -44,38 +51,38 @@ const nodeStyles: Record<WorkflowNodeType, {
     bgColor: 'bg-green-50 dark:bg-green-950/30',
     borderColor: 'border-green-200 dark:border-green-800',
   },
-  topic: {
-    icon: BookOpen,
+  roadmap: {
+    icon: Map,
     color: 'text-blue-600',
     bgColor: 'bg-blue-50 dark:bg-blue-950/30',
     borderColor: 'border-blue-200 dark:border-blue-800',
   },
-  practice: {
-    icon: CheckSquare,
-    color: 'text-amber-600',
-    bgColor: 'bg-amber-50 dark:bg-amber-950/30',
-    borderColor: 'border-amber-200 dark:border-amber-800',
-  },
   tutor: {
-    icon: MessageSquare,
+    icon: Brain,
     color: 'text-purple-600',
     bgColor: 'bg-purple-50 dark:bg-purple-950/30',
     borderColor: 'border-purple-200 dark:border-purple-800',
   },
-  remediation: {
-    icon: RefreshCw,
-    color: 'text-rose-600',
-    bgColor: 'bg-rose-50 dark:bg-rose-950/30',
-    borderColor: 'border-rose-200 dark:border-rose-800',
+  practice: {
+    icon: BookOpen,
+    color: 'text-amber-600',
+    bgColor: 'bg-amber-50 dark:bg-amber-950/30',
+    borderColor: 'border-amber-200 dark:border-amber-800',
   },
-  condition: {
-    icon: GitBranch,
+  test: {
+    icon: CheckSquare,
+    color: 'text-red-600',
+    bgColor: 'bg-red-50 dark:bg-red-950/30',
+    borderColor: 'border-red-200 dark:border-red-800',
+  },
+  analysis: {
+    icon: BarChart,
     color: 'text-cyan-600',
     bgColor: 'bg-cyan-50 dark:bg-cyan-950/30',
     borderColor: 'border-cyan-200 dark:border-cyan-800',
   },
-  end: {
-    icon: Target,
+  completed: {
+    icon: CheckCircle2,
     color: 'text-emerald-600',
     bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
     borderColor: 'border-emerald-200 dark:border-emerald-800',
@@ -83,18 +90,34 @@ const nodeStyles: Record<WorkflowNodeType, {
 }
 
 // Base node component
-function BaseNode({ 
-  data, 
-  type, 
-  selected 
+function BaseNode({
+  id,
+  data,
+  type,
+  selected
 }: NodeProps<WorkflowNodeData> & { type: WorkflowNodeType }) {
   const style = nodeStyles[type]
   const Icon = style.icon
+  const { setNodes } = useReactFlow()
+
+  const updateData = useCallback((updates: Partial<WorkflowNodeData>) => {
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (node.id === id) {
+          return {
+            ...node,
+            data: { ...node.data, ...updates },
+          }
+        }
+        return node
+      })
+    )
+  }, [id, setNodes])
 
   return (
     <div
       className={cn(
-        'relative px-4 py-3 rounded-xl border-2 shadow-lg transition-all duration-200 min-w-[180px]',
+        'relative px-4 py-3 rounded-xl border-2 shadow-lg transition-all duration-200 min-w-[200px]',
         style.bgColor,
         style.borderColor,
         selected && 'ring-2 ring-primary ring-offset-2 shadow-xl scale-105',
@@ -116,19 +139,63 @@ function BaseNode({
       )}
 
       {/* Node Content */}
-      <div className="flex items-center gap-3">
-        <div className={cn(
-          'p-2 rounded-lg',
-          style.bgColor,
-          'border',
-          style.borderColor
-        )}>
-          <Icon className={cn('h-5 w-5', style.color)} />
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <div className={cn(
+            'p-2 rounded-lg',
+            style.bgColor,
+            'border',
+            style.borderColor
+          )}>
+            <Icon className={cn('h-5 w-5', style.color)} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-sm truncate">{data.label}</p>
+          </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-bold text-sm truncate">{data.label}</p>
-          {data.description && (
-            <p className="text-xs text-muted-foreground truncate">{data.description}</p>
+
+        {/* Configuration Fields */}
+        <div className="nodrag cursor-default" onClick={(e) => e.stopPropagation()}>
+          {type === 'roadmap' && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`days-${id}`} className="text-xs text-muted-foreground">Total Days</Label>
+              <Input
+                id={`days-${id}`}
+                type="number"
+                placeholder="Ex. 30"
+                className="h-8 bg-background/50 text-sm"
+                value={data.days || ''}
+                onChange={(e) => updateData({ days: e.target.value })}
+              />
+            </div>
+          )}
+
+          {(type === 'practice' || type === 'test') && (
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs text-muted-foreground">Question Type</Label>
+              <select
+                className="flex h-8 w-full rounded-md border border-input bg-background/50 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                value={data.questionType || 'objective'}
+                onChange={(e) => updateData({ questionType: e.target.value as any })}
+              >
+                <option value="objective">Objective</option>
+                <option value="subjective">Subjective</option>
+              </select>
+            </div>
+          )}
+
+          {type === 'tutor' && (
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs text-muted-foreground">Learning Mode</Label>
+              <select
+                className="flex h-8 w-full rounded-md border border-input bg-background/50 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                value={data.learningMode || 'guided'}
+                onChange={(e) => updateData({ learningMode: e.target.value as any })}
+              >
+                <option value="guided">Guided</option>
+                <option value="direct">Direct Learning</option>
+              </select>
+            </div>
           )}
         </div>
       </div>
@@ -143,30 +210,12 @@ function BaseNode({
       )}
 
       {/* Output Handle */}
-      {type !== 'end' && (
+      {type !== 'completed' && (
         <Handle
           type="source"
           position={Position.Right}
           className="!w-3 !h-3 !bg-primary !border-2 !border-white"
         />
-      )}
-
-      {/* Condition node has two outputs */}
-      {type === 'condition' && (
-        <>
-          <Handle
-            type="source"
-            position={Position.Right}
-            id="yes"
-            className="!w-3 !h-3 !bg-green-500 !border-2 !border-white !top-1/3"
-          />
-          <Handle
-            type="source"
-            position={Position.Right}
-            id="no"
-            className="!w-3 !h-3 !bg-red-500 !border-2 !border-white !top-2/3"
-          />
-        </>
       )}
     </div>
   )
@@ -178,43 +227,43 @@ export const StartNode = memo((props: NodeProps<WorkflowNodeData>) => (
 ))
 StartNode.displayName = 'StartNode'
 
-export const TopicNode = memo((props: NodeProps<WorkflowNodeData>) => (
-  <BaseNode {...props} type="topic" />
+export const RoadmapNode = memo((props: NodeProps<WorkflowNodeData>) => (
+  <BaseNode {...props} type="roadmap" />
 ))
-TopicNode.displayName = 'TopicNode'
-
-export const PracticeNode = memo((props: NodeProps<WorkflowNodeData>) => (
-  <BaseNode {...props} type="practice" />
-))
-PracticeNode.displayName = 'PracticeNode'
+RoadmapNode.displayName = 'RoadmapNode'
 
 export const TutorNode = memo((props: NodeProps<WorkflowNodeData>) => (
   <BaseNode {...props} type="tutor" />
 ))
 TutorNode.displayName = 'TutorNode'
 
-export const RemediationNode = memo((props: NodeProps<WorkflowNodeData>) => (
-  <BaseNode {...props} type="remediation" />
+export const PracticeNode = memo((props: NodeProps<WorkflowNodeData>) => (
+  <BaseNode {...props} type="practice" />
 ))
-RemediationNode.displayName = 'RemediationNode'
+PracticeNode.displayName = 'PracticeNode'
 
-export const ConditionNode = memo((props: NodeProps<WorkflowNodeData>) => (
-  <BaseNode {...props} type="condition" />
+export const TestNode = memo((props: NodeProps<WorkflowNodeData>) => (
+  <BaseNode {...props} type="test" />
 ))
-ConditionNode.displayName = 'ConditionNode'
+TestNode.displayName = 'TestNode'
 
-export const EndNode = memo((props: NodeProps<WorkflowNodeData>) => (
-  <BaseNode {...props} type="end" />
+export const AnalysisNode = memo((props: NodeProps<WorkflowNodeData>) => (
+  <BaseNode {...props} type="analysis" />
 ))
-EndNode.displayName = 'EndNode'
+AnalysisNode.displayName = 'AnalysisNode'
+
+export const CompletedNode = memo((props: NodeProps<WorkflowNodeData>) => (
+  <BaseNode {...props} type="completed" />
+))
+CompletedNode.displayName = 'CompletedNode'
 
 // Node types for React Flow
 export const nodeTypes = {
   start: StartNode,
-  topic: TopicNode,
-  practice: PracticeNode,
+  roadmap: RoadmapNode,
   tutor: TutorNode,
-  remediation: RemediationNode,
-  condition: ConditionNode,
-  end: EndNode,
+  practice: PracticeNode,
+  test: TestNode,
+  analysis: AnalysisNode,
+  completed: CompletedNode,
 }

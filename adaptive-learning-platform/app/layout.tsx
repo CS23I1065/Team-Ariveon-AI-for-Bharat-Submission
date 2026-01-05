@@ -49,7 +49,7 @@ export default function RootLayout({
         >
           <AuthProvider>
             {children}
-            <Toaster richColors position="top-right" />
+            <Toaster richColors position="bottom-right" />
           </AuthProvider>
         </ThemeProvider>
         <Analytics />
