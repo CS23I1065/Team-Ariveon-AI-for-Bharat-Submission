@@ -60,7 +60,7 @@ router.get('/workflow/:workflow_id', authMiddleware, async (req: AuthRequest, re
     const averageConfidence =
       parsedProgress.length > 0
         ? parsedProgress.reduce((sum: number, p: any) => sum + p.confidence_score, 0) /
-          parsedProgress.length
+        parsedProgress.length
         : 0;
 
     const totalTimeSpent = parsedProgress.reduce(
@@ -105,7 +105,7 @@ router.get('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, re
     // Get progress record
     const progress = db
       .prepare(
-        `SELECT p.*, s.title, s.description, s.parent_topic, s.learning_objectives,
+        `SELECT p.*, s.title, s.description, s.parent_topic, s.learning_objectives, s.order_index,
                 s.estimated_duration_minutes, w.user_intent
          FROM progress p
          JOIN subtopics s ON p.subtopic_id = s.id
@@ -175,24 +175,24 @@ router.get('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, re
         practice_statistics: practiceAttempts,
         latest_evaluation: latestEvaluation
           ? {
-              ...latestEvaluation,
-              strengths: (latestEvaluation as any).strengths ? JSON.parse((latestEvaluation as any).strengths) : [],
-              weaknesses: (latestEvaluation as any).weaknesses ? JSON.parse((latestEvaluation as any).weaknesses) : [],
-              suggestions: (latestEvaluation as any).suggestions ? JSON.parse((latestEvaluation as any).suggestions) : [],
-            }
+            ...latestEvaluation,
+            strengths: (latestEvaluation as any).strengths ? JSON.parse((latestEvaluation as any).strengths) : [],
+            weaknesses: (latestEvaluation as any).weaknesses ? JSON.parse((latestEvaluation as any).weaknesses) : [],
+            suggestions: (latestEvaluation as any).suggestions ? JSON.parse((latestEvaluation as any).suggestions) : [],
+          }
           : null,
         latest_mistake_analysis: latestMistakeAnalysis
           ? {
-              recurring_mistakes: (latestMistakeAnalysis as any).recurring_mistakes
-                ? JSON.parse((latestMistakeAnalysis as any).recurring_mistakes)
-                : [],
-              root_causes: (latestMistakeAnalysis as any).root_causes
-                ? JSON.parse((latestMistakeAnalysis as any).root_causes)
-                : [],
-              recommended_actions: (latestMistakeAnalysis as any).recommended_actions
-                ? JSON.parse((latestMistakeAnalysis as any).recommended_actions)
-                : [],
-            }
+            recurring_mistakes: (latestMistakeAnalysis as any).recurring_mistakes
+              ? JSON.parse((latestMistakeAnalysis as any).recurring_mistakes)
+              : [],
+            root_causes: (latestMistakeAnalysis as any).root_causes
+              ? JSON.parse((latestMistakeAnalysis as any).root_causes)
+              : [],
+            recommended_actions: (latestMistakeAnalysis as any).recommended_actions
+              ? JSON.parse((latestMistakeAnalysis as any).recommended_actions)
+              : [],
+          }
           : null,
       },
     });

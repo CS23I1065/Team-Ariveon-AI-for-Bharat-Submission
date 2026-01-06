@@ -33,6 +33,8 @@ export interface GenerateWorkflowRequest {
 
 export interface GenerateWorkflowResponse {
   workflow: Workflow
+  nodes: WorkflowNode[]
+  generation: any
 }
 
 export interface SubtopicProgress {

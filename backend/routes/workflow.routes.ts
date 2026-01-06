@@ -6,7 +6,7 @@
 import express, { Response } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { asyncHandler, AppError } from '../middleware/error.middleware';
-import { validate, createWorkflowSchema, updateWorkflowSchema, idParamSchema, paginationSchema } from '../middleware/validation.middleware';
+import { validate, createWorkflowSchema, updateWorkflowSchema, idParamSchema, paginationSchema, workflowNodeParamsSchema } from '../middleware/validation.middleware';
 import { WorkflowManager } from '../lib/workflow/workflow-manager';
 import { WorkflowExecutor } from '../lib/workflow/workflow-executor';
 import { toolOrchestrator } from '../lib/orchestrator/tool-orchestrator';
@@ -84,11 +84,13 @@ router.post(
         description: getNodeDescription(node.node_type, generation),
       })),
       generation: {
-        topic: generation.topic,
-        learningMode: generation.learningMode,
-        estimatedWeeks: generation.estimatedWeeks,
-        difficultyLevel: generation.difficultyLevel,
-        rationale: generation.rationale,
+        metadata: {
+          topic: generation.topic,
+          learning_mode: generation.learningMode,
+          estimated_days: generation.estimatedDays,
+          rationale: generation.rationale,
+          generated_at: new Date().toISOString(),
+        },
         nodeCount: generation.nodes.length,
         nodes: generation.nodes,
       },
@@ -351,7 +353,7 @@ router.delete(
  */
 router.put(
   '/:id/nodes/:nodeId',
-  validate(idParamSchema, 'params'),
+  validate(workflowNodeParamsSchema, 'params'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.user?.userId;
     const { id, nodeId } = req.params;
@@ -419,7 +421,7 @@ router.post(
  */
 router.post(
   '/:id/nodes/:nodeId/execute',
-  validate(idParamSchema, 'params'),
+  validate(workflowNodeParamsSchema, 'params'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const userId = req.user?.userId;
     const { id, nodeId } = req.params;

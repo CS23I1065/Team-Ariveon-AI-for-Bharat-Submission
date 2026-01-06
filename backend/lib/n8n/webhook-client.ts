@@ -16,7 +16,7 @@ export class N8nWebhookClient {
 
   constructor() {
     this.baseUrl = process.env.N8N_WEBHOOK_URL || 'http://localhost:5678/webhook';
-    
+
     this.client = axios.create({
       baseURL: this.baseUrl,
       timeout: 60000, // 60 seconds for LLM calls
@@ -114,9 +114,9 @@ export class N8nWebhookClient {
         throw new Error(`LLM Error: ${response.data.error}`);
       }
 
-      if (response.data.message && 
-          (response.data.message.includes('rate limit') || 
-           response.data.message.includes('quota'))) {
+      if (response.data.message &&
+        (response.data.message.includes('rate limit') ||
+          response.data.message.includes('quota'))) {
         throw new Error('Rate limit exceeded. Please try again later.');
       }
 
@@ -141,7 +141,7 @@ export class N8nWebhookClient {
           response: error.response?.data,
         });
       }
-      
+
       // Fallback to default prompt
       logger.warn('Using fallback tutor prompt');
       return this.getFallbackTutorPrompt(input);
@@ -381,19 +381,24 @@ export class N8nWebhookClient {
    */
   private getFallbackTutorPrompt(input: any): { prompt: string } {
     const { current_lesson, user_profile } = input;
-    
+
+    const topic = current_lesson?.topic || 'the current topic';
+    const outcome = current_lesson?.outcome || 'understand the core concepts';
+    const level = user_profile?.level || 'intermediate';
+    const style = user_profile?.learning_style || 'guided';
+
     return {
-      prompt: `You are a ${user_profile.level} level tutor teaching ${current_lesson.topic}.
+      prompt: `You are a ${level} level tutor teaching ${topic}.
 
-Learning outcome: ${current_lesson.outcome}
+Learning outcome: ${outcome}
 
-Teaching style: ${user_profile.learning_style === 'guided' 
-  ? 'Use Socratic method - explain one small part, then ask a probing question. Avoid long lectures.' 
-  : 'Provide direct, concise explanations with examples. Include a summary table at the end.'}
+Teaching style: ${style === 'guided'
+          ? 'Use Socratic method - explain one small part, then ask a probing question. Avoid long lectures.'
+          : 'Provide direct, concise explanations with examples. Include a summary table at the end.'}
 
-${input.mistake_context?.length > 0 
-  ? `IMPORTANT: The student made a ${input.mistake_context[0].mistake_type} mistake regarding: ${input.mistake_context[0].revision_focus}. Address this first before teaching the new topic.`
-  : ''}
+${input.mistake_context?.length > 0
+          ? `IMPORTANT: The student made a ${input.mistake_context[0].mistake_type} mistake regarding: ${input.mistake_context[0].revision_focus}. Address this first before teaching the new topic.`
+          : ''}
 
 Start teaching now.`,
     };

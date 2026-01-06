@@ -2,11 +2,12 @@ import { apiClient } from "./client"
 import type { TutorSession, UpdateTutorSessionRequest, CreateTutorSessionRequest } from "./types"
 
 export const tutorApi = {
-  async createSession(data: CreateTutorSessionRequest): Promise<{ message: string; sessionId: string; prompt: string }> {
+  async createSession(data: CreateTutorSessionRequest): Promise<{ message: string; sessionId: string; prompt: string; conversation_history: any[] }> {
     const response = await apiClient.axios.post<{
       message: string
       sessionId: string
       prompt: string
+      conversation_history: any[]
     }>("/api/tutor/session", data)
     return response.data
   },

@@ -4,19 +4,24 @@ import { useState, useRef, KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
-  Send, 
-  Sparkles, 
+import {
+  Send,
+  Sparkles,
   Wand2,
   Lightbulb,
   Zap,
-  MessageSquare
+  MessageSquare,
+  ChevronUp,
+  ChevronDown,
+  Info
 } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
 
 interface ChatBarProps {
   onSendMessage: (message: string) => void
   isProcessing?: boolean
   className?: string
+  rationale?: string
 }
 
 const quickActions = [
@@ -25,8 +30,9 @@ const quickActions = [
   { label: 'Add remediation flow', icon: Lightbulb, action: 'Add remediation node for failed quizzes' },
 ]
 
-export function ChatBar({ onSendMessage, isProcessing, className }: ChatBarProps) {
+export function ChatBar({ onSendMessage, isProcessing, className, rationale }: ChatBarProps) {
   const [message, setMessage] = useState('')
+  const [isRationaleExpanded, setIsRationaleExpanded] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleSend = () => {
@@ -50,6 +56,34 @@ export function ChatBar({ onSendMessage, isProcessing, className }: ChatBarProps
 
   return (
     <div className={cn('border-t bg-card', className)}>
+      {/* AI Rationale Expandable Tab */}
+      {rationale && (
+        <div className="border-b bg-muted/20">
+          <button
+            onClick={() => setIsRationaleExpanded(!isRationaleExpanded)}
+            className="w-full flex items-center justify-between px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Info className="h-3.5 w-3.5 text-primary" />
+              <span>AI Rationale & Strategy</span>
+            </div>
+            {isRationaleExpanded ? (
+              <ChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronUp className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          {isRationaleExpanded && (
+            <div className="px-4 pb-3 pt-1 max-h-[200px] overflow-y-auto border-t border-border/50">
+              <div className="prose prose-xs dark:prose-invert max-w-none text-muted-foreground">
+                <ReactMarkdown>{rationale}</ReactMarkdown>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Quick Actions */}
       <div className="px-4 py-2 border-b bg-muted/30 flex items-center gap-2 overflow-x-auto">
         <span className="text-xs font-bold text-muted-foreground shrink-0">Quick:</span>

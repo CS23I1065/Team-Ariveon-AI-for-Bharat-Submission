@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { workflowsApi } from '@/lib/api'
+import ReactMarkdown from 'react-markdown'
 
 export default function CreateWorkflowPage() {
   const router = useRouter()
@@ -40,6 +41,7 @@ export default function CreateWorkflowPage() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
   const [generatedWorkflowId, setGeneratedWorkflowId] = useState<string | null>(null)
+  const [workflowRationale, setWorkflowRationale] = useState<string>('')
 
   useEffect(() => {
     toast.success('Welcome back!')
@@ -61,63 +63,78 @@ export default function CreateWorkflowPage() {
       // Call the backend AI to generate workflow
       toast.info('AI is generating your learning path...')
       const response = await workflowsApi.generate({ user_intent: message })
-      
+
       console.log('Workflow generation response:', response)
-      
+
       toast.success('AI generated your learning path! 🎉')
       setGeneratedWorkflowId(response.workflow.id)
       setWorkflowName(response.workflow.user_intent)
-      
+      // Extract rationale from response (check both possible locations)
+      const rationale = response.generation?.rationale || response.generation?.metadata?.rationale || ''
+      setWorkflowRationale(rationale)
+
       // Visualize the generated workflow nodes on the canvas
       const canvas = (window as any).__workflowCanvas
       if (canvas && response.nodes) {
         console.log('Visualizing nodes:', response.nodes)
-        
+
         // Add workflow nodes to canvas
         const nodeIds: string[] = []
-        let xPosition = 300
+        // Start first node at 500 to match the spacing of subsequent nodes (400) relative to Start Node (100)
+        let xPosition = 500
         const yPosition = 250
-        
-        response.nodes.forEach((node: any, index: number) => {
+
+        // Filter out internal nodes that shouldn't be visible to users
+        const visibleNodes = response.nodes.filter((node: any) =>
+          !['evaluator'].includes(node.type)
+        )
+
+        visibleNodes.forEach((node: any, index: number) => {
           const nodeId = canvas.addNode(
             node.type,
             node.label,
             node.description,
             xPosition,
-            yPosition
+            yPosition,
+            node.config
           )
           nodeIds.push(nodeId)
-          xPosition += 200
+          xPosition += 400 // Consistent spacing
         })
-        
+
         // Connect nodes sequentially
         setTimeout(() => {
           // Connect start to first node
           if (nodeIds.length > 0) {
             canvas.connectNodes('start-1', nodeIds[0])
           }
-          
+
           // Connect all nodes in sequence
           for (let i = 0; i < nodeIds.length - 1; i++) {
             canvas.connectNodes(nodeIds[i], nodeIds[i + 1])
           }
-          
+
           // Connect last node to end
           if (nodeIds.length > 0) {
             const endId = canvas.addNode(
-              'end',
+              'completed',
               'Complete',
               'Workflow completed',
               xPosition,
               yPosition
             )
             canvas.connectNodes(nodeIds[nodeIds.length - 1], endId)
+
+            // Fit view after a short delay
+            setTimeout(() => {
+              canvas.fitView()
+            }, 100)
           }
         }, 100)
-        
+
         toast.success('Workflow nodes visualized! Review and edit before starting.', { duration: 5000 })
       }
-      
+
       // Auto-show success dialog after generation
       setTimeout(() => {
         setShowSuccessDialog(true)
@@ -141,7 +158,7 @@ export default function CreateWorkflowPage() {
 
     try {
       await workflowsApi.update(generatedWorkflowId, {
-        metadata: { 
+        metadata: {
           name: workflowName,
           saved_at: new Date().toISOString()
         }
@@ -193,59 +210,74 @@ export default function CreateWorkflowPage() {
     try {
       toast.info('AI is generating your learning workflow...')
       const response = await workflowsApi.generate({ user_intent: userIntent || workflowName })
-      
+
       console.log('Workflow generation response:', response)
-      
+
       setGeneratedWorkflowId(response.workflow.id)
-      
+      // Extract rationale from response
+      const rationale = response.generation?.rationale || response.generation?.metadata?.rationale || ''
+      setWorkflowRationale(rationale)
+
       // Visualize the generated workflow nodes on the canvas
       const canvas = (window as any).__workflowCanvas
       if (canvas && response.nodes) {
         console.log('Visualizing nodes:', response.nodes)
-        
+
         // Add workflow nodes to canvas
         const nodeIds: string[] = []
-        let xPosition = 300
+        // Start first node at 500 to match the spacing of subsequent nodes (400) relative to Start Node (100)
+        let xPosition = 500
         const yPosition = 250
-        
-        response.nodes.forEach((node: any, index: number) => {
+
+        // Filter out internal nodes that shouldn't be visible to users
+        const visibleNodes = response.nodes.filter((node: any) =>
+          !['evaluator'].includes(node.type)
+        )
+
+        visibleNodes.forEach((node: any, index: number) => {
           const nodeId = canvas.addNode(
             node.type,
             node.label,
             node.description,
             xPosition,
-            yPosition
+            yPosition,
+            node.config
           )
           nodeIds.push(nodeId)
-          xPosition += 200
+          xPosition += 400 // Consistent spacing
         })
-        
+
         // Connect nodes sequentially
         setTimeout(() => {
           // Connect start to first node
           if (nodeIds.length > 0) {
             canvas.connectNodes('start-1', nodeIds[0])
           }
-          
+
           // Connect all nodes in sequence
           for (let i = 0; i < nodeIds.length - 1; i++) {
             canvas.connectNodes(nodeIds[i], nodeIds[i + 1])
           }
-          
+
           // Connect last node to end
           if (nodeIds.length > 0) {
             const endId = canvas.addNode(
-              'end',
+              'completed',
               'Complete',
               'Workflow completed',
               xPosition,
               yPosition
             )
             canvas.connectNodes(nodeIds[nodeIds.length - 1], endId)
+
+            // Fit view after a short delay
+            setTimeout(() => {
+              canvas.fitView()
+            }, 100)
           }
         }, 100)
       }
-      
+
       setShowSuccessDialog(true)
       toast.success('Workflow generated! Review the nodes and click "Start Workflow" when ready.')
     } catch (error: any) {
@@ -326,6 +358,7 @@ export default function CreateWorkflowPage() {
         <ChatBar
           onSendMessage={handleAIMessage}
           isProcessing={isProcessing}
+          rationale={workflowRationale}
         />
 
         {/* Success Dialog */}

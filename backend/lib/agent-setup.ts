@@ -66,7 +66,7 @@ export class LangChainAgent {
 
       // Create the chat prompt template with system message and conversation history
       const promptTemplate = ChatPromptTemplate.fromMessages([
-        ["system", this.systemPrompt],
+        ["system", "{system_prompt}"],
         new MessagesPlaceholder("history"),
         ["human", "{input}"]
       ]);
@@ -74,8 +74,9 @@ export class LangChainAgent {
       // Create the processing chain
       this.chain = RunnableSequence.from([
         {
-          input: (input: { input: string; history: BaseMessage[] }) => input.input,
-          history: (input: { input: string; history: BaseMessage[] }) => input.history,
+          input: (input: any) => input.input,
+          history: (input: any) => input.history,
+          system_prompt: (input: any) => input.system_prompt,
         },
         promptTemplate,
         this.llm,
@@ -92,10 +93,17 @@ export class LangChainAgent {
   /**
    * Processes a user message and returns AI response
    * @param input - User input message
-   * @param sessionId - Conversation session ID (optional, creates new if not provided)
+   * @param sessionId - Conversation session ID (optional)
+   * @param systemPrompt - Optional system prompt override
+   * @param externalHistory - Optional external conversation history
    * @returns Promise<AgentResponse> - AI response with session information
    */
-  async processMessage(input: string, sessionId?: string): Promise<AgentResponse> {
+  async processMessage(
+    input: string,
+    sessionId?: string,
+    systemPrompt?: string,
+    externalHistory?: BaseMessage[]
+  ): Promise<AgentResponse> {
     // Ensure agent is initialized
     if (!this.initialized) {
       await this.initialize();
@@ -107,28 +115,37 @@ export class LangChainAgent {
 
     // Create or use existing session
     const currentSessionId = sessionId || ConversationMemory.createSession();
-    
+
     try {
-      // Get conversation history
-      const history = ConversationMemory.getHistory(currentSessionId, 20);
-      
+      // Get conversation history (use external if provided, otherwise memory)
+      const history = externalHistory || ConversationMemory.getHistory(currentSessionId, 20);
+
+      // Use provided system prompt or fallback to default
+      const promptToUse = systemPrompt || this.systemPrompt;
+
       // Process the input through the LangChain chain
       const response = await this.chain.invoke({
         input: input.trim(),
-        history: history
+        history: history,
+        system_prompt: promptToUse
       });
 
       // Extract content from the response
-      const content = typeof response.content === 'string' 
-        ? response.content 
+      const content = typeof response.content === 'string'
+        ? response.content
         : response.content?.toString() || 'Sorry, I encountered an error processing your request.';
 
-      // Add messages to conversation memory
-      ConversationMemory.addUserMessage(currentSessionId, input);
-      ConversationMemory.addAIMessage(currentSessionId, content);
+      // Update memory only if not using external history (or update both?)
+      // For now, we update memory to keep it in sync if used
+      if (!externalHistory) {
+        ConversationMemory.addUserMessage(currentSessionId, input);
+        ConversationMemory.addAIMessage(currentSessionId, content);
+      }
 
       // Get updated message count
-      const updatedHistory = ConversationMemory.getHistory(currentSessionId);
+      const updatedHistory = externalHistory
+        ? [...externalHistory, new HumanMessage(input), new AIMessage(content)]
+        : ConversationMemory.getHistory(currentSessionId);
 
       return {
         content,
@@ -138,10 +155,6 @@ export class LangChainAgent {
       };
     } catch (error) {
       console.error('Error processing message:', error);
-      
-      // Still add user message to history for context
-      ConversationMemory.addUserMessage(currentSessionId, input);
-      
       throw new Error('Failed to process your message. Please try again.');
     }
   }

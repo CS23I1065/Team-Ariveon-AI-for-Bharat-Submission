@@ -26,34 +26,107 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import ProgressBar from "@/components/ui/progress-bar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { workflowsApi, progressApi } from "@/lib/api"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 
 export default function LearningPage({ params }: { params: Promise<{ subtopic_id: string }> }) {
   const { subtopic_id } = use(params)
-  const [session, setSession] = useState<TutorSession | null>(null)
+  const router = useRouter()
+  const [session, setSession] = useState<any | null>(null)
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(true)
   const [isSending, setIsSending] = useState(false)
   const [learningResult, setLearningResult] = useState<SubmitPracticeResponse | null>(null)
+  const [subtopic, setSubtopic] = useState<any>(null)
+  const [workflow, setWorkflow] = useState<any>(null)
+  const [nextNode, setNextNode] = useState<any>(null)
+  const [nextSubtopic, setNextSubtopic] = useState<any>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const initSession = async () => {
+    const initPage = async () => {
       try {
-        // Try to create or get existing session
-        // For simplicity in the UI, we'll try to create a new one for now
-        // In a real app, you'd check if a session for this subtopic already exists
-        const data = await tutorApi.createSession({
-          workflow_id: "active", // This would normally be passed from the parent or context
+        setIsLoading(true)
+
+        // 1. Get subtopic details to find workflow_id
+        const progressData = await progressApi.getSubtopicProgress(subtopic_id)
+        if (!progressData) throw new Error("Subtopic not found")
+
+        setSubtopic(progressData)
+        const workflowId = progressData.workflow_id
+
+        // 2. Get workflow details and nodes
+        const [workflowData, nodesData] = await Promise.all([
+          workflowsApi.getDetails(workflowId),
+          workflowsApi.getNodes(workflowId)
+        ])
+
+        setWorkflow(workflowData)
+
+        // Find next subtopic
+        const subtopics = (workflowData as any).subtopics || []
+        const currentSubtopicIndex = subtopics.findIndex((s: any) => s.id === subtopic_id)
+        if (currentSubtopicIndex !== -1 && currentSubtopicIndex < subtopics.length - 1) {
+          setNextSubtopic(subtopics[currentSubtopicIndex + 1])
+        }
+
+        // Find next node (after Tutor)
+        // Assuming current node is Tutor (or we want to move to the next one in the sequence)
+        // We look for the node following 'tutor' type or just the next one in order
+        const sortedNodes = nodesData.sort((a: any, b: any) => a.order_index - b.order_index)
+        const tutorNodeIndex = sortedNodes.findIndex((n: any) => n.node_type === 'tutor')
+
+        if (tutorNodeIndex !== -1 && tutorNodeIndex < sortedNodes.length - 1) {
+          setNextNode(sortedNodes[tutorNodeIndex + 1])
+        }
+
+        // 3. Initialize Tutor Session
+        const currentLesson = {
+          topic: progressData.title,
+          outcome: Array.isArray(progressData.learning_objectives)
+            ? progressData.learning_objectives[0]
+            : progressData.learning_objectives,
+          roadmap_step: progressData.order_index || 1
+        }
+
+        const sessionData = await tutorApi.createSession({
+          workflow_id: workflowId,
           subtopic_id,
+          current_lesson: currentLesson
         })
-        setSession(data)
+
+        setSession({
+          ...sessionData,
+          id: sessionData.sessionId,
+          conversation_history: sessionData.conversation_history || []
+        })
+
+        // 4. Trigger Tutor Node Execution (if not already active)
+        // This ensures the "node 2.0" logic the user requested
+        if (tutorNodeIndex !== -1) {
+          const tutorNode = sortedNodes[tutorNodeIndex]
+          if (tutorNode.status === 'pending') {
+            await workflowsApi.executeNode(workflowId, tutorNode.id)
+          }
+        }
+
       } catch (error) {
-        console.error("Failed to initialize tutor session:", error)
+        console.error("Failed to initialize learning page:", error)
+        toast.error("Failed to load learning session")
       } finally {
         setIsLoading(false)
       }
     }
-    initSession()
+    initPage()
   }, [subtopic_id])
 
   useEffect(() => {
@@ -67,6 +140,7 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
     if (!input.trim() || !session || isSending) return
 
     const userMessage: Message = {
+      id: Date.now().toString(),
       role: "user",
       content: input,
       timestamp: new Date().toISOString(),
@@ -79,9 +153,13 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
 
     try {
       const data = await tutorApi.updateSession(session.id, {
-        messages: [userMessage],
+        message: input,
+        role: "user"
       })
-      setSession(data)
+      setSession((prev: TutorSession | null) => prev ? ({
+        ...prev,
+        conversation_history: data.conversation_history
+      }) : null)
     } catch (error) {
       console.error("Failed to send message:", error)
     } finally {
@@ -130,13 +208,59 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className="h-2 w-24 bg-secondary rounded-full overflow-hidden">
-              <div className="h-full bg-primary w-1/3" />
+              <div
+                className="h-full bg-primary transition-all duration-500"
+                style={{ width: `${subtopic?.confidence || 0}%` }}
+              />
             </div>
-            <span className="text-xs font-bold">33%</span>
+            <span className="text-xs font-bold">{subtopic?.confidence || 0}%</span>
           </div>
-          <Button size="sm" className="gradient-primary h-8 font-bold">
-            Complete Topic
-          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" className="gradient-primary h-8 font-bold">
+                Complete Topic
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Next Steps</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+
+              {nextNode && (
+                <DropdownMenuItem
+                  onClick={async () => {
+                    try {
+                      toast.info(`Moving to ${nextNode.label || nextNode.node_type}...`)
+                      await workflowsApi.next(workflow.id)
+                      router.push(`/workflows/${workflow.id}`) // Or wherever the next node view is
+                    } catch (e) {
+                      toast.error("Failed to move to next node")
+                    }
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Zap className="mr-2 h-4 w-4" />
+                  <span>Continue to {nextNode.label || nextNode.node_type.charAt(0).toUpperCase() + nextNode.node_type.slice(1)}</span>
+                </DropdownMenuItem>
+              )}
+
+              {nextSubtopic && (
+                <DropdownMenuItem
+                  onClick={() => router.push(`/learn/${nextSubtopic.id}`)}
+                  className="cursor-pointer"
+                >
+                  <ChevronRight className="mr-2 h-4 w-4" />
+                  <span>Next: {nextSubtopic.title}</span>
+                </DropdownMenuItem>
+              )}
+
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => router.push(`/workflows/${workflow?.id}`)}>
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Roadmap
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
@@ -170,7 +294,7 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
               {/* Chat Area */}
               <div className="flex-1 flex flex-col overflow-hidden relative">
                 <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
-                  {session?.conversation_history.map((msg, i) => (
+                  {session?.conversation_history.map((msg: any, i: number) => (
                     <div
                       key={i}
                       className={cn("flex gap-4 max-w-4xl mx-auto", msg.role === "user" ? "flex-row-reverse" : "")}
@@ -311,8 +435,8 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
 
           <TabsContent value="practice" className="flex-1 flex flex-col overflow-auto p-6 bg-secondary/5">
             <PracticeView
-              subtopic_id={subtopic_id}
-              workflowId="active" // In real app, this comes from state or context
+              subtopicId={subtopic_id}
+              workflowId={workflow?.id || "active"}
               onComplete={handlePracticeComplete}
             />
           </TabsContent>

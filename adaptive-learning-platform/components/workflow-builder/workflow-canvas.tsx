@@ -155,7 +155,7 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
 
   // Method to add nodes programmatically (for AI chat)
   const addNode = useCallback(
-    (type: string, label: string, description?: string, x?: number, y?: number) => {
+    (type: string, label: string, description?: string, x?: number, y?: number, config?: any) => {
       nodeId++
       const newNode: Node<WorkflowNodeData> = {
         id: `${type}-${nodeId}`,
@@ -163,7 +163,11 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
         position: { x: x || 400, y: y || 200 + nodeId * 100 },
         data: {
           label,
-          config: { aiGenerated: true },
+          config: { aiGenerated: true, ...config },
+          // Map backend config to frontend data fields
+          days: config?.days,
+          questionType: config?.questionType,
+          learningMode: config?.learningMode,
         },
       }
       setNodes((nds) => nds.concat(newNode))
@@ -193,7 +197,13 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
 
   // Expose methods for external use
   if (typeof window !== 'undefined') {
-    (window as any).__workflowCanvas = { addNode, connectNodes, nodes, edges }
+    (window as any).__workflowCanvas = {
+      addNode,
+      connectNodes,
+      nodes,
+      edges,
+      fitView: () => reactFlowInstance?.fitView({ padding: 0.2, duration: 800 })
+    }
   }
 
   return (

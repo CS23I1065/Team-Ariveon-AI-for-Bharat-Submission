@@ -22,7 +22,7 @@ export const validate = (
           field: err.path.join('.'),
           message: err.message,
         }));
-        
+
         next(
           new AppError(
             'Validation failed',
@@ -144,6 +144,11 @@ export const paginationSchema = z.object({
 // ID parameter schema
 export const idParamSchema = z.object({
   id: z.string().uuid('Invalid ID format'),
+});
+
+export const workflowNodeParamsSchema = z.object({
+  id: z.string().uuid('Invalid Workflow ID'),
+  nodeId: z.string().uuid('Invalid Node ID'),
 });
 
 /**

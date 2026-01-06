@@ -15,9 +15,14 @@ export const workflowsApi = {
     const response = await apiClient.axios.post<{
       message: string
       workflow: Workflow
+      nodes: WorkflowNode[]
       generation: any
     }>("/api/workflows/generate", data)
-    return { workflow: response.data.workflow }
+    return {
+      workflow: response.data.workflow,
+      nodes: response.data.nodes || [],
+      generation: response.data.generation
+    }
   },
 
   async list(): Promise<Workflow[]> {

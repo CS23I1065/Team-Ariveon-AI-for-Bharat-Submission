@@ -68,7 +68,14 @@ export class WorkflowManager {
       throw new AppError('Workflow not found', 404);
     }
 
-    return this.parseWorkflow(workflow);
+    const subtopics = db.prepare(`
+      SELECT * FROM subtopics WHERE workflow_id = ? ORDER BY order_index
+    `).all(workflowId);
+
+    return {
+      ...this.parseWorkflow(workflow),
+      subtopics,
+    } as any;
   }
 
   /**
@@ -110,8 +117,8 @@ export class WorkflowManager {
       id: w.id,
       user_intent: w.user_intent,
       status: w.status,
-      completion_percentage: w.total_topics > 0 
-        ? Math.round((w.completed_topics / w.total_topics) * 100) 
+      completion_percentage: w.total_topics > 0
+        ? Math.round((w.completed_topics / w.total_topics) * 100)
         : 0,
       total_topics: w.total_topics,
       completed_topics: w.completed_topics,
@@ -209,7 +216,7 @@ export class WorkflowManager {
     `).get(workflowId, userId) as any;
 
     const workflow = await this.getWorkflowById(workflowId);
-    
+
     // Get current node index
     let currentNodeIndex = 0;
     if (workflow.current_node_id) {
@@ -250,11 +257,11 @@ export class WorkflowManager {
   private static parseWorkflow(workflow: Workflow): WorkflowWithParsed {
     return {
       ...workflow,
-      generated_roadmap: workflow.generated_roadmap 
-        ? JSON.parse(workflow.generated_roadmap) 
+      generated_roadmap: workflow.generated_roadmap
+        ? JSON.parse(workflow.generated_roadmap)
         : null,
-      metadata: workflow.metadata 
-        ? JSON.parse(workflow.metadata) 
+      metadata: workflow.metadata
+        ? JSON.parse(workflow.metadata)
         : null,
     };
   }

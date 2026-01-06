@@ -27,7 +27,7 @@ import {
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ProtectedRoute } from "@/components/auth/protected-route"
-import { workflowsApi } from "@/lib/api"
+import { workflowsApi, progressApi } from "@/lib/api"
 import { toast } from "sonner"
 
 export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -46,19 +46,15 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
     try {
       setIsLoading(true)
       setError(null)
-      
+
       const [workflowData, progressData] = await Promise.all([
         workflowsApi.getDetails(id),
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/progress/workflow/${id}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        }).then(res => res.json()).catch(() => ({ data: { progress: [], statistics: {} } }))
+        progressApi.getWorkflowProgress(id).catch(() => ({ progress: [], statistics: {} }))
       ])
-      
+
       setWorkflow(workflowData)
-      setProgress(progressData.data?.progress || [])
-      setStatistics(progressData.data?.statistics || {})
+      setProgress(progressData.progress || [])
+      setStatistics(progressData.statistics || {})
     } catch (error: any) {
       console.error('Failed to load workflow details:', error)
       setError(error.response?.data?.message || 'Failed to load workflow details')
@@ -106,7 +102,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
 
   // Get subtopics from workflow - backend stores them separately
   const subtopics = (workflow as any).subtopics || []
-  
+
   // Group subtopics by parent_topic to create topics hierarchy
   const topicsMap = new Map<string, any[]>()
   subtopics.forEach((sub: any) => {
@@ -116,7 +112,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
     }
     topicsMap.get(parentTopic)!.push(sub)
   })
-  
+
   // Create topics array from grouped subtopics
   const topics: Topic[] = Array.from(topicsMap.entries()).map(([name, subs], index) => ({
     id: `topic-${index}`,
@@ -131,7 +127,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
       estimated_time_minutes: sub.estimated_duration_minutes || 30
     }))
   }))
-  
+
   // Calculate statistics from backend data or fallback to local calculation
   const allSubtopics = subtopics
   const completedCount = statistics?.completed || progress.filter((p: any) => p.status === "completed").length

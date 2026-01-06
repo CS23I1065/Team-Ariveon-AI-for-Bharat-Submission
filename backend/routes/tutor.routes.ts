@@ -11,6 +11,8 @@ import { n8nClient } from '../lib/n8n/webhook-client';
 import { db } from '../database/db';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '../utils/logger';
+import { getAgent } from '../lib/agent-setup';
+import { HumanMessage, AIMessage } from '@langchain/core/messages';
 
 const router = express.Router();
 
@@ -73,8 +75,116 @@ router.post(
       mistake_context: mistake_context || [],
     });
 
+    // Check if an active session already exists for this subtopic
+    if (subtopic_id) {
+      const existingSession = db
+        .prepare('SELECT * FROM tutor_sessions WHERE user_id = ? AND subtopic_id = ?')
+        .get(userId, subtopic_id) as any;
+
+      if (existingSession) {
+        const sessionData = existingSession.session_data
+          ? JSON.parse(existingSession.session_data)
+          : {};
+
+        let history = sessionData.conversation_history || [];
+
+        // If history is empty, trigger the initial greeting now
+        if (history.length === 0) {
+          try {
+            const agent = await getAgent();
+            // Add a timeout of 10 seconds
+            const startResponse = await Promise.race([
+              agent.processMessage(
+                "Hi",
+                existingSession.id,
+                sessionData.prompt,
+                []
+              ),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('Greeting generation timed out')), 10000)
+              )
+            ]);
+
+            history.push({
+              role: 'assistant',
+              content: startResponse.content,
+              timestamp: new Date().toISOString()
+            });
+
+            // Save the new greeting to the existing session
+            sessionData.conversation_history = history;
+            db.prepare(`
+              UPDATE tutor_sessions 
+              SET session_data = ?, updated_at = CURRENT_TIMESTAMP
+              WHERE id = ?
+            `).run(JSON.stringify(sessionData), existingSession.id);
+
+          } catch (error: any) {
+            logger.error('Failed to generate greeting for resumed session', { error: error.message });
+            // Fallback
+            history.push({
+              role: 'assistant',
+              content: "Hello! I'm ready to help you learn. What would you like to start with?",
+              timestamp: new Date().toISOString()
+            });
+          }
+        }
+
+        logger.info('Resuming existing tutor session', {
+          sessionId: existingSession.id,
+          userId,
+          subtopicId: subtopic_id,
+        });
+
+        return res.status(200).json({
+          message: 'Session resumed',
+          sessionId: existingSession.id,
+          prompt: sessionData.prompt,
+          conversation_history: history
+        });
+      }
+    }
+
     // Create tutor session in database
     const sessionId = uuidv4();
+
+    // Generate initial greeting from agent
+    let initialHistory: any[] = [];
+    try {
+      const agent = await getAgent();
+      // Send "Hi" to trigger the tutor's introduction based on the system prompt
+      // Add a timeout of 10 seconds to avoid keeping the user waiting too long
+      const startResponse = await Promise.race([
+        agent.processMessage(
+          "Hi",
+          sessionId,
+          promptResult.prompt,
+          []
+        ),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Greeting generation timed out')), 10000)
+        )
+      ]);
+
+      initialHistory.push({
+        role: 'assistant',
+        content: startResponse.content,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error: any) {
+      logger.error('Failed to generate initial tutor greeting', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      });
+      // Fallback if agent fails
+      initialHistory.push({
+        role: 'assistant',
+        content: "Hello! I'm ready to help you learn. What would you like to start with?",
+        timestamp: new Date().toISOString()
+      });
+    }
+
     db.prepare(`
       INSERT INTO tutor_sessions (id, user_id, workflow_id, subtopic_id, session_data, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
@@ -87,7 +197,7 @@ router.post(
         prompt: promptResult.prompt,
         lesson: current_lesson,
         profile: user_profile,
-        conversation_history: [],
+        conversation_history: initialHistory,
       })
     );
 
@@ -102,6 +212,7 @@ router.post(
       message: 'Tutor session created',
       sessionId,
       prompt: promptResult.prompt,
+      conversation_history: initialHistory
     });
   })
 );
@@ -182,25 +293,55 @@ router.put(
       ? JSON.parse(session.session_data)
       : { conversation_history: [] };
 
-    // Add message to conversation history
+    // Add user message to conversation history
     sessionData.conversation_history = sessionData.conversation_history || [];
-    sessionData.conversation_history.push({
-      role: role || 'user',
-      content: message,
-      timestamp: new Date().toISOString(),
-    });
 
-    // Update session
-    db.prepare(`
-      UPDATE tutor_sessions 
-      SET session_data = ?, updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(JSON.stringify(sessionData), id);
+    // Convert history for LangChain
+    const history = sessionData.conversation_history.map((msg: any) =>
+      msg.role === 'user' ? new HumanMessage(msg.content) : new AIMessage(msg.content)
+    );
 
-    res.json({
-      message: 'Session updated',
-      conversation_history: sessionData.conversation_history,
-    });
+    try {
+      // Get agent instance
+      const agent = await getAgent();
+
+      // Process message with agent
+      const response = await agent.processMessage(
+        message,
+        id,
+        sessionData.prompt, // Use session-specific prompt
+        history
+      );
+
+      // Add user message to history
+      sessionData.conversation_history.push({
+        role: role || 'user',
+        content: message,
+        timestamp: new Date().toISOString(),
+      });
+
+      // Add AI response to history
+      sessionData.conversation_history.push({
+        role: 'assistant',
+        content: response.content,
+        timestamp: response.timestamp.toISOString(),
+      });
+
+      // Update session
+      db.prepare(`
+        UPDATE tutor_sessions 
+        SET session_data = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(JSON.stringify(sessionData), id);
+
+      res.json({
+        message: 'Session updated',
+        conversation_history: sessionData.conversation_history,
+      });
+    } catch (error: any) {
+      logger.error('Agent processing failed', { error: error.message });
+      throw new AppError('Failed to process message with AI agent', 500);
+    }
   })
 );
 

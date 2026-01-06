@@ -27,6 +27,8 @@ export type WorkflowNodeType =
   | 'practice'
   | 'test'
   | 'analysis'
+  | 'evaluator'
+  | 'mistake_analysis'
   | 'completed'
 
 export interface WorkflowNodeData {
@@ -76,6 +78,18 @@ export const nodeStyles: Record<WorkflowNodeType, {
     borderColor: 'border-red-200 dark:border-red-800',
   },
   analysis: {
+    icon: BarChart,
+    color: 'text-cyan-600',
+    bgColor: 'bg-cyan-50 dark:bg-cyan-950/30',
+    borderColor: 'border-cyan-200 dark:border-cyan-800',
+  },
+  evaluator: {
+    icon: CheckSquare,
+    color: 'text-red-600',
+    bgColor: 'bg-red-50 dark:bg-red-950/30',
+    borderColor: 'border-red-200 dark:border-red-800',
+  },
+  mistake_analysis: {
     icon: BarChart,
     color: 'text-cyan-600',
     bgColor: 'bg-cyan-50 dark:bg-cyan-950/30',
@@ -265,5 +279,7 @@ export const nodeTypes = {
   practice: PracticeNode,
   test: TestNode,
   analysis: AnalysisNode,
+  evaluator: TestNode,
+  mistake_analysis: AnalysisNode,
   completed: CompletedNode,
 }

@@ -14,7 +14,7 @@ import { db } from '../../database/db';
 const WorkflowGenerationSchema = z.object({
   topic: z.string().describe('The main topic to learn'),
   learningMode: z.enum(['guided', 'direct']).describe('Teaching approach based on user preference'),
-  estimatedWeeks: z.number().min(1).max(52).describe('Estimated duration in weeks'),
+  estimatedDays: z.number().min(1).max(365).describe('Estimated duration in days'),
   difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']).describe('Starting difficulty level'),
   nodes: z.array(z.object({
     type: z.enum(['roadmap', 'tutor', 'practice', 'evaluator', 'mistake_analysis']),
@@ -70,7 +70,7 @@ export class ToolOrchestrator {
 
       // Get user profile
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any;
-      
+
       if (!user) {
         throw new Error('User not found');
       }
@@ -108,7 +108,7 @@ export class ToolOrchestrator {
         metadata: {
           topic: generation.topic,
           learning_mode: generation.learningMode,
-          estimated_weeks: generation.estimatedWeeks,
+          estimated_days: generation.estimatedDays,
           rationale: generation.rationale,
           generated_at: new Date().toISOString(),
         },
@@ -181,7 +181,14 @@ Analyze the user's intent and their profile, then design the optimal workflow by
 
 4. **Setting difficulty level** - Choose "beginner", "intermediate", or "advanced" based on the user's intent and preferred difficulty.
 
-5. **Estimating duration** - Provide a realistic time estimate in weeks based on topic complexity and user's pace.
+  5. **Estimating duration** - Provide a realistic time estimate in DAYS.
+     - IF THE USER SPECIFIES A DURATION (e.g., "in a week", "2 months"), CONVERT IT TO DAYS (e.g., 7, 60).
+     - If no duration is specified, estimate based on topic complexity.
+
+6. **Configuring Nodes** - For each node, provide a 'config' object with relevant settings.
+   - For 'roadmap': { "days": number } (Must match estimatedDays)
+   - For 'practice': { "questionType": "objective" | "subjective" }
+   - For 'tutor': { "learningMode": "guided" | "direct" }
 
 Trust your judgment. Be creative. Focus on what the user is actually asking for.
 
@@ -189,11 +196,12 @@ Respond with a JSON object:
 {
   "topic": "Clean topic name extracted from intent",
   "learningMode": "guided" or "direct",
-  "estimatedWeeks": number,
+  "estimatedDays": number,
   "difficultyLevel": "beginner" or "intermediate" or "advanced",
   "nodes": [
-    { "type": "roadmap", "order": 1, "config": {} },
-    { "type": "tutor", "order": 2, "config": {} }
+    { "type": "roadmap", "order": 1, "config": { "days": 30 } },
+    { "type": "tutor", "order": 2, "config": { "learningMode": "guided" } },
+    { "type": "practice", "order": 3, "config": { "questionType": "objective" } }
     // Include only the nodes needed for this specific intent
   ],
   "rationale": "Explain your reasoning: Why these specific nodes? Why this order? How does it match the user's intent?"
@@ -208,7 +216,7 @@ Analyze this intent and design an optimal workflow with the RIGHT nodes (not all
     try {
       // Initialize LLM on first use
       this.initializeLLM();
-      
+
       const response = await this.llm!.invoke([
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },
@@ -217,7 +225,7 @@ Analyze this intent and design an optimal workflow with the RIGHT nodes (not all
       // Parse JSON response
       const content = response.content.toString();
       const jsonMatch = content.match(/\{[\s\S]*\}/);
-      
+
       if (!jsonMatch) {
         throw new Error('Failed to extract JSON from LLM response');
       }
@@ -235,7 +243,7 @@ Analyze this intent and design an optimal workflow with the RIGHT nodes (not all
       return validated;
     } catch (error: any) {
       logger.error('Failed to analyze intent', { error: error.message });
-      
+
       // Fallback to default workflow
       return this.getDefaultWorkflow(userIntent);
     }
@@ -286,7 +294,7 @@ Analyze this intent and design an optimal workflow with the RIGHT nodes (not all
     return {
       topic: topic || 'Programming Basics',
       learningMode: 'guided',
-      estimatedWeeks: wantsComprehensive ? 8 : 2,
+      estimatedDays: wantsComprehensive ? 60 : 14,
       difficultyLevel: 'intermediate',
       nodes,
       rationale: `Fallback workflow based on keyword analysis. Selected ${nodes.length} nodes: ${nodes.map(n => n.type).join(', ')}`,
