@@ -111,12 +111,16 @@ router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
          WHERE user_id = ? AND subtopic_id = ?`
       )
       .get(userId, subtopic_id) as { max_attempt: number };
-    
+
     const attemptNumber = attemptCountRow.max_attempt + 1;
 
     for (let i = 0; i < questions.length; i++) {
       const attemptId = uuidv4();
       attemptIds.push(attemptId);
+
+      const userAnswer = typeof answers[i] === 'object' && answers[i].user_answer
+        ? answers[i].user_answer
+        : answers[i];
 
       stmt.run(
         attemptId,
@@ -124,7 +128,7 @@ router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
         workflow_id,
         subtopic_id,
         JSON.stringify(questions[i]),
-        answers[i],
+        userAnswer,
         attemptNumber,
         time_taken_seconds || 0
       );
@@ -142,7 +146,7 @@ router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
       test_mode: questions[0].test_mode || 'quiz',
       questions: questions.map((q: any, i: number) => ({
         question: q.question || q.problem_statement,
-        user_answer: answers[i],
+        user_answer: typeof answers[i] === 'object' && answers[i].user_answer ? answers[i].user_answer : answers[i],
         correct_answer: q.correct_answer || q.expected_answer,
       })),
     });

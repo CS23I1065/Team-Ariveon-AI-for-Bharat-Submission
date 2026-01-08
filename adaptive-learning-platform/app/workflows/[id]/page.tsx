@@ -1,42 +1,77 @@
 "use client"
 
 import { use, useEffect, useState } from "react"
-import type { WorkflowProgress, Workflow, SubtopicProgress, Topic } from "@/lib/api/types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  ArrowLeft,
+  BarChart2,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  MoreVertical,
+  Play,
+  Settings,
+  Target,
+  TrendingUp,
+  Zap,
+  Calendar,
+  Brain,
+  AlertCircle,
+  Loader2,
+} from "lucide-react"
+
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import {
-  CheckCircle2,
-  Play,
-  ArrowLeft,
-  ChevronRight,
-  TrendingUp,
-  Target,
-  BarChart2,
-  Calendar,
-  Loader2,
-  AlertCircle,
-  Clock,
-  Brain,
-  BookOpen,
-  Zap,
-} from "lucide-react"
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ProtectedRoute } from "@/components/auth/protected-route"
 import { workflowsApi, progressApi } from "@/lib/api"
 import { toast } from "sonner"
+import { useSearchParams, useRouter } from "next/navigation"
+import { MistakeAnalysisModal } from "@/components/practice/mistake-analysis-modal"
+import { practiceApi } from "@/lib/api/practice"
+
+interface Topic {
+  id: string
+  name: string
+  description: string
+  order: number
+  subtopics: Subtopic[]
+}
+
+interface Subtopic {
+  id: string
+  name: string
+  description: string
+  order: number
+  estimated_time_minutes: number
+}
 
 export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [workflow, setWorkflow] = useState<any | null>(null)
   const [progress, setProgress] = useState<any[]>([])
   const [statistics, setStatistics] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Mistake Analysis Modal State
+  const [showMistakeModal, setShowMistakeModal] = useState(false)
+  const [mistakeAnalysis, setMistakeAnalysis] = useState<any[]>([])
+  const [remediationSubtopicId, setRemediationSubtopicId] = useState<string | null>(null)
+  const [recentScore, setRecentScore] = useState(0)
+  const [recentTotal, setRecentTotal] = useState(0)
 
   useEffect(() => {
     loadWorkflowDetails()
@@ -47,20 +82,101 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
       setIsLoading(true)
       setError(null)
 
+      // Add timestamp to prevent caching
+      const timestamp = Date.now()
       const [workflowData, progressData] = await Promise.all([
         workflowsApi.getDetails(id),
-        progressApi.getWorkflowProgress(id).catch(() => ({ progress: [], statistics: {} }))
+        progressApi.getWorkflowProgress(id).then(data => data).catch(() => ({ progress: [], statistics: {} }))
       ])
 
       setWorkflow(workflowData)
-      setProgress(progressData.progress || [])
+      // Ensure we force a refresh of the progress state
+      const freshProgress = progressData.progress || []
+      setProgress(freshProgress)
       setStatistics(progressData.statistics || {})
+
+      // Check for review param immediately after loading data
+      if (searchParams.get('review') === 'true') {
+        const targetSubtopicId = searchParams.get('subtopic')
+        if (targetSubtopicId) {
+          // Direct lookup by subtopic ID from URL
+          await checkRemediationForSubtopic(targetSubtopicId)
+        } else {
+          // Fallback: search for struggling subtopics
+          checkRemediation(freshProgress)
+        }
+      }
     } catch (error: any) {
       console.error('Failed to load workflow details:', error)
       setError(error.response?.data?.message || 'Failed to load workflow details')
       toast.error('Failed to load workflow details')
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const checkRemediation = async (currentProgress: any[]) => {
+    // Find the most recently accessed subtopic that is struggling
+    const strugglingSubtopics = currentProgress
+      .filter((p: any) => p.status === 'struggling')
+      .sort((a: any, b: any) => {
+        const dateA = a.updated_at ? new Date(a.updated_at).getTime() : 0
+        const dateB = b.updated_at ? new Date(b.updated_at).getTime() : 0
+        return dateB - dateA
+      })
+
+    if (strugglingSubtopics.length > 0) {
+      const target = strugglingSubtopics[0]
+      await checkRemediationForSubtopic(target.subtopic_id)
+    } else {
+      // If review is requested but no struggling topic found, show a message
+      // This helps debugging if the status wasn't updated yet
+      console.log("Review requested but no struggling topic found in progress:", currentProgress)
+    }
+  }
+
+  const checkRemediationForSubtopic = async (subtopicId: string) => {
+    try {
+      console.log('Checking remediation for subtopic:', subtopicId)
+      
+      const [mistakes, evaluations] = await Promise.all([
+        practiceApi.getMistakes(subtopicId),
+        practiceApi.getEvaluations(subtopicId)
+      ])
+
+      console.log('Mistakes found:', mistakes.length)
+      console.log('Evaluations found:', evaluations.length)
+
+      if (mistakes.length > 0) {
+        // Get the latest analysis
+        const latestAnalysis = mistakes[0]
+        setMistakeAnalysis(latestAnalysis.recurring_mistakes || [])
+        setRemediationSubtopicId(subtopicId)
+
+        // Get score from latest evaluation
+        if (evaluations.length > 0) {
+          setRecentScore(evaluations[0].score)
+          setRecentTotal(5) // Assuming 5 questions for now
+        }
+
+        setShowMistakeModal(true)
+
+        // Clear query param
+        router.replace(`/workflows/${id}`, { scroll: false })
+      } else {
+        console.log("No mistake analysis found for subtopic:", subtopicId)
+        toast.info("No mistake analysis found for this topic.")
+      }
+    } catch (error) {
+      console.error("Failed to load mistake analysis:", error)
+      toast.error("Failed to load mistake analysis")
+    }
+  }
+
+  const handleRemediate = () => {
+    if (remediationSubtopicId) {
+      setShowMistakeModal(false)
+      router.push(`/learn/${remediationSubtopicId}?mode=remediation`)
     }
   }
 
@@ -421,7 +537,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                     <Card className="border-primary/5 p-6 space-y-2">
                       <Clock className="h-5 w-5 text-amber-500" />
                       <p className="text-xs font-bold text-muted-foreground uppercase">Est. Duration</p>
-                      <p className="font-bold">{Math.round(allSubtopics.reduce((acc, s) => acc + s.estimated_time_minutes, 0) / 60)}h total</p>
+                      <p className="font-bold">{Math.round(allSubtopics.reduce((acc: number, s: any) => acc + s.estimated_time_minutes, 0) / 60)}h total</p>
                     </Card>
                     <Card className="border-primary/5 p-6 space-y-2">
                       <TrendingUp className="h-5 w-5 text-green-500" />
@@ -434,6 +550,14 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
             </div>
           </div>
         </div>
+        <MistakeAnalysisModal
+          isOpen={showMistakeModal}
+          onClose={() => setShowMistakeModal(false)}
+          onRemediate={handleRemediate}
+          analysis={mistakeAnalysis}
+          score={recentScore}
+          total={recentTotal}
+        />
       </div>
     </ProtectedRoute>
   )

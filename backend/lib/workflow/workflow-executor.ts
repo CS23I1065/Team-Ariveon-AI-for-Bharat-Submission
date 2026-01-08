@@ -135,6 +135,10 @@ export class WorkflowExecutor {
             outputData = await this.executeMistakeAnalysisNode(workflowId, inputData);
             break;
 
+          case 'tutor':
+            outputData = await this.executeTutorNode(workflowId, inputData);
+            break;
+
           default:
             throw new AppError(`Unknown node type: ${node.node_type}`, 400);
         }
@@ -346,6 +350,24 @@ export class WorkflowExecutor {
     });
 
     return result;
+  }
+
+  /**
+   * Execute tutor node
+   */
+  private static async executeTutorNode(
+    workflowId: string,
+    inputData: any
+  ): Promise<any> {
+    logger.info('Executing tutor node', { workflowId });
+
+    // Tutor node is interactive, so we just mark it as ready
+    // The actual session is created/managed via /api/tutor endpoints
+
+    return {
+      status: 'ready',
+      message: 'Tutor session ready to start'
+    };
   }
 
   /**

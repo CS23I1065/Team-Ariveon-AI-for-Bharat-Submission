@@ -4,7 +4,7 @@ import Link from "next/link"
 
 import { useState } from "react"
 import { practiceApi } from "@/lib/api/practice"
-import type { PracticeQuestion, SubmitPracticeResponse } from "@/lib/api/types"
+import type { Question, SubmitPracticeResponse } from "@/lib/api/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -29,11 +29,13 @@ import { toast } from "sonner"
 interface PracticeViewProps {
   subtopicId: string
   workflowId: string
+  topic: string
+  coveredUnits: string[]
   onComplete: (result: SubmitPracticeResponse) => void
 }
 
-export function PracticeView({ subtopicId, workflowId, onComplete }: PracticeViewProps) {
-  const [questions, setQuestions] = useState<PracticeQuestion[]>([])
+export function PracticeView({ subtopicId, workflowId, topic, coveredUnits, onComplete }: PracticeViewProps) {
+  const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<string[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [status, setStatus] = useState<"idle" | "loading" | "active" | "submitting" | "results">("idle")
@@ -45,14 +47,18 @@ export function PracticeView({ subtopicId, workflowId, onComplete }: PracticeVie
     try {
       const data = await practiceApi.generate({
         workflow_id: workflowId,
-        topic: "Current Topic", // This would normally come from props
-        covered_units: [],
-        test_mode: "quiz",
+        topic: topic,
+        covered_units: coveredUnits,
+        test_mode: "standard",
         learning_depth: "intermediate",
         num_questions: 5,
       })
-      setQuestions(data.questions)
-      setAnswers(new Array(data.questions.length).fill(""))
+      const normalizedQuestions = data.questions.map((q: any) => ({
+        ...q,
+        type: q.type || (q.options && q.options.length > 0 ? "multiple_choice" : "short_answer")
+      }))
+      setQuestions(normalizedQuestions)
+      setAnswers(new Array(normalizedQuestions.length).fill(""))
       setStartTime(Date.now())
       setStatus("active")
     } catch (error) {
@@ -71,11 +77,16 @@ export function PracticeView({ subtopicId, workflowId, onComplete }: PracticeVie
     setStatus("submitting")
     const timeTaken = Math.round((Date.now() - startTime) / 1000)
     try {
+      const formattedAnswers = questions.map((q, i) => ({
+        question_id: q.id,
+        user_answer: answers[i]
+      }))
+
       const data = await practiceApi.submit({
         workflow_id: workflowId,
         subtopic_id: subtopicId,
         questions,
-        answers,
+        answers: formattedAnswers,
         time_taken_seconds: timeTaken,
       })
       setResults(data)
@@ -158,15 +169,15 @@ export function PracticeView({ subtopicId, workflowId, onComplete }: PracticeVie
                     <div
                       className={cn(
                         "h-8 w-8 rounded-full shrink-0 flex items-center justify-center",
-                        res.is_correct ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
+                        res.correct ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
                       )}
                     >
-                      {res.is_correct ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+                      {res.correct ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                     </div>
                     <div className="space-y-1 flex-1">
                       <p className="font-bold text-sm">Question {i + 1}</p>
-                      <p className="text-sm text-muted-foreground font-medium">{res.feedback}</p>
-                      {!res.is_correct && res.correct_answer && (
+                      <p className="text-sm text-muted-foreground font-medium">{res.feedback || res.explanation}</p>
+                      {!res.correct && res.correct_answer && (
                         <p className="text-sm font-bold mt-2 text-success">
                           Correct Answer: <span className="text-foreground">{res.correct_answer}</span>
                         </p>
@@ -230,7 +241,7 @@ export function PracticeView({ subtopicId, workflowId, onComplete }: PracticeVie
         <CardContent className="p-8 space-y-8">
           <div className="space-y-4">
             <h3 className="text-2xl font-bold leading-tight">{currentQuestion.question}</h3>
-            {currentQuestion.type === "mcq" && (
+            {currentQuestion.type === "multiple_choice" && (
               <RadioGroup
                 value={answers[currentIndex]}
                 onValueChange={handleAnswer}

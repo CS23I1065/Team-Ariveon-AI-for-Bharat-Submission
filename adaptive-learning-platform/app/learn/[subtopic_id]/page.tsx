@@ -48,8 +48,10 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
   const [learningResult, setLearningResult] = useState<SubmitPracticeResponse | null>(null)
   const [subtopic, setSubtopic] = useState<any>(null)
   const [workflow, setWorkflow] = useState<any>(null)
+  const [nodes, setNodes] = useState<any[]>([])
   const [nextNode, setNextNode] = useState<any>(null)
   const [nextSubtopic, setNextSubtopic] = useState<any>(null)
+  const [activeTab, setActiveTab] = useState("tutor")
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -71,6 +73,8 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
         ])
 
         setWorkflow(workflowData)
+        const sortedNodes = nodesData.sort((a: any, b: any) => a.order_index - b.order_index)
+        setNodes(sortedNodes)
 
         // Find next subtopic
         const subtopics = (workflowData as any).subtopics || []
@@ -79,14 +83,21 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
           setNextSubtopic(subtopics[currentSubtopicIndex + 1])
         }
 
-        // Find next node (after Tutor)
-        // Assuming current node is Tutor (or we want to move to the next one in the sequence)
-        // We look for the node following 'tutor' type or just the next one in order
-        const sortedNodes = nodesData.sort((a: any, b: any) => a.order_index - b.order_index)
-        const tutorNodeIndex = sortedNodes.findIndex((n: any) => n.node_type === 'tutor')
+        // Find next node (Dynamic Logic)
+        // 1. Try to find the first 'pending' node
+        let targetNode = sortedNodes.find((n: any) => n.status === 'pending')
 
-        if (tutorNodeIndex !== -1 && tutorNodeIndex < sortedNodes.length - 1) {
-          setNextNode(sortedNodes[tutorNodeIndex + 1])
+        // 2. If no pending node, check if we are in Tutor and Practice is next
+        if (!targetNode) {
+          const tutorIndex = sortedNodes.findIndex((n: any) => n.node_type === 'tutor')
+          if (tutorIndex !== -1 && tutorIndex < sortedNodes.length - 1) {
+            // If Tutor is done/in_progress, assume next is Practice (or whatever follows)
+            targetNode = sortedNodes[tutorIndex + 1]
+          }
+        }
+
+        if (targetNode) {
+          setNextNode(targetNode)
         }
 
         // 3. Initialize Tutor Session
@@ -110,13 +121,10 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
           conversation_history: sessionData.conversation_history || []
         })
 
-        // 4. Trigger Tutor Node Execution (if not already active)
-        // This ensures the "node 2.0" logic the user requested
-        if (tutorNodeIndex !== -1) {
-          const tutorNode = sortedNodes[tutorNodeIndex]
-          if (tutorNode.status === 'pending') {
-            await workflowsApi.executeNode(workflowId, tutorNode.id)
-          }
+        // 4. Trigger Tutor Node Execution
+        const tutorNode = sortedNodes.find((n: any) => n.node_type === 'tutor')
+        if (tutorNode && tutorNode.status === 'pending') {
+          await workflowsApi.executeNode(workflowId, tutorNode.id)
         }
 
       } catch (error) {
@@ -169,7 +177,6 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
 
   const handleQuickAction = (text: string) => {
     setInput(text)
-    // Focus input or just send directly? Let's send directly for better UX
     setTimeout(() => {
       const btn = document.getElementById("send-btn")
       btn?.click()
@@ -178,7 +185,26 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
 
   const handlePracticeComplete = (result: SubmitPracticeResponse) => {
     setLearningResult(result)
-    // You could trigger more logic here like unlocking the next topic
+
+    // Log the result for debugging
+    console.log('Practice completed:', result)
+    console.log('Needs remediation:', result.next_action === 'remediation')
+    console.log('Score:', result.score, '/', result.total)
+    console.log('Percentage:', result.percentage)
+
+    // Update nextNode to the node AFTER practice
+    if (nodes.length > 0) {
+      const practiceIndex = nodes.findIndex((n: any) => n.node_type === 'practice')
+      if (practiceIndex !== -1 && practiceIndex < nodes.length - 1) {
+        setNextNode(nodes[practiceIndex + 1])
+        
+        if (result.next_action === 'remediation') {
+          toast.warning("Practice completed. Review mistakes before continuing.")
+        } else {
+          toast.success("Topic Completed! Ready for next step.")
+        }
+      }
+    }
   }
 
   if (isLoading) {
@@ -230,10 +256,27 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
                 <DropdownMenuItem
                   onClick={async () => {
                     try {
+                      console.log('=== Continue to Next Node ===')
+                      console.log('Next Node:', nextNode)
+                      console.log('Learning Result:', learningResult)
+                      console.log('Next Action:', learningResult?.next_action)
+                      console.log('Needs Remediation:', learningResult?.next_action === 'remediation')
+
                       toast.info(`Moving to ${nextNode.label || nextNode.node_type}...`)
                       await workflowsApi.next(workflow.id)
-                      router.push(`/workflows/${workflow.id}`) // Or wherever the next node view is
+
+                      if (nextNode.node_type === 'practice') {
+                        setActiveTab("practice")
+                      } else {
+                        const needsRemediation = learningResult?.next_action === 'remediation'
+                        // Pass subtopic_id to workflow page so it knows which subtopic needs review
+                        const redirectUrl = `/workflows/${workflow.id}${needsRemediation ? `?review=true&subtopic=${subtopic_id}` : ''}`
+                        console.log('Redirecting to:', redirectUrl)
+                        console.log('Subtopic needing review:', needsRemediation ? subtopic_id : 'none')
+                        router.push(redirectUrl)
+                      }
                     } catch (e) {
+                      console.error('Failed to move to next node:', e)
                       toast.error("Failed to move to next node")
                     }
                   }}
@@ -263,9 +306,8 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
           </DropdownMenu>
         </div>
       </header>
-
       <main className="flex-1 flex overflow-hidden">
-        <Tabs defaultValue="tutor" className="flex-1 flex flex-col overflow-hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
           <div className="border-b px-6">
             <TabsList className="h-12 bg-transparent gap-8 p-0">
               <TabsTrigger
@@ -437,6 +479,8 @@ export default function LearningPage({ params }: { params: Promise<{ subtopic_id
             <PracticeView
               subtopicId={subtopic_id}
               workflowId={workflow?.id || "active"}
+              topic={subtopic?.title || "General Practice"}
+              coveredUnits={Array.isArray(subtopic?.learning_objectives) ? subtopic.learning_objectives : [subtopic?.learning_objectives].filter(Boolean)}
               onComplete={handlePracticeComplete}
             />
           </TabsContent>

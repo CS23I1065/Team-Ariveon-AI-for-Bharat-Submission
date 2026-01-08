@@ -39,11 +39,12 @@ export interface GenerateWorkflowResponse {
 
 export interface SubtopicProgress {
   subtopic_id: string
-  status: 'not_started' | 'in_progress' | 'completed' | 'needs_remediation'
+  status: 'not_started' | 'in_progress' | 'completed' | 'struggling'
   confidence: number
   time_spent_seconds: number
   attempts: number
-  last_accessed: string | null
+  last_accessed_at: string | null
+  updated_at: string
 }
 
 export interface WorkflowProgress {
@@ -134,8 +135,11 @@ export interface Answer {
 }
 
 export interface SubmitPracticeRequest {
-  session_id: string
+  workflow_id: string
+  subtopic_id: string
+  questions: Question[]
   answers: Answer[]
+  time_taken_seconds: number
 }
 
 export interface QuestionResult {
@@ -143,6 +147,7 @@ export interface QuestionResult {
   correct: boolean
   correct_answer: string
   explanation: string
+  feedback?: string
 }
 
 export interface SubmitPracticeResponse {
@@ -152,6 +157,8 @@ export interface SubmitPracticeResponse {
   results: QuestionResult[]
   confidence_after: number
   next_action: 'continue' | 'remediation' | 'complete'
+  overall_feedback?: string
+  percentage?: number
 }
 
 // Workflow Template types
