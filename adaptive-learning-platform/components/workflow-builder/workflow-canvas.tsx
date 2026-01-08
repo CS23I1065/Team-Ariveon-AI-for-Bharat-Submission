@@ -14,6 +14,9 @@ import ReactFlow, {
   BackgroundVariant,
   ReactFlowProvider,
   ReactFlowInstance,
+  useReactFlow,
+  OnNodesChange,
+  OnEdgesChange,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
 import { nodeTypes, WorkflowNodeData, nodeStyles } from './custom-nodes'
@@ -27,33 +30,37 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface WorkflowCanvasProps {
   className?: string
-  onNodesChange?: (nodes: Node<WorkflowNodeData>[]) => void
-  onEdgesChange?: (edges: Edge[]) => void
+  nodes: Node<WorkflowNodeData>[]
+  edges: Edge[]
+  onNodesChange: OnNodesChange
+  onEdgesChange: OnEdgesChange
+  setNodes: React.Dispatch<React.SetStateAction<Node<WorkflowNodeData>[]>>
+  setEdges: React.Dispatch<React.SetStateAction<Edge[]>>
 }
 
 // Initial nodes for empty canvas
-const initialNodes: Node<WorkflowNodeData>[] = [
-  {
-    id: 'start-1',
-    type: 'start',
-    position: { x: 100, y: 200 },
-    data: { label: 'Start Node' },
-  },
-]
+const initialNodes: Node<WorkflowNodeData>[] = []
 
 const initialEdges: Edge[] = []
 
 let nodeId = 1
 
-function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: WorkflowCanvasProps) {
+function WorkflowCanvasInner({
+  className,
+  nodes,
+  edges,
+  onNodesChange,
+  onEdgesChange,
+  setNodes,
+  setEdges
+}: WorkflowCanvasProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
-  const [nodes, setNodes, handleNodesChange] = useNodesState(initialNodes)
-  const [edges, setEdges, handleEdgesChange] = useEdgesState(initialEdges)
-  const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null)
+  const { screenToFlowPosition, fitView } = useReactFlow()
 
   // Delete Dialog State
   const [nodeToDelete, setNodeToDelete] = useState<Node<WorkflowNodeData> | null>(null)
@@ -91,23 +98,37 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
+    console.log('🟢 onDragOver: dropEffect set to move')
   }, [])
 
   const onDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault()
+      event.stopPropagation()
+
+      console.log('🔵 === DROP EVENT TRIGGERED ===')
+      console.log('🔵 Event target:', event.target)
+      console.log('🔵 Client position:', { x: event.clientX, y: event.clientY })
 
       const type = event.dataTransfer.getData('application/reactflow')
       const label = event.dataTransfer.getData('nodeLabel')
 
-      if (!type || !reactFlowInstance || !reactFlowWrapper.current) {
+      console.log('🔵 Data from transfer:', { type, label })
+      console.log('🔵 All transfer types:', event.dataTransfer.types)
+
+      if (!type) {
+        console.error('❌ No node type in drop data')
+        toast.error('Failed to add node - no type data')
         return
       }
 
-      const position = reactFlowInstance.screenToFlowPosition({
+      // screenToFlowPosition is available from useReactFlow hook
+      const position = screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       })
+
+      console.log('🔵 Calculated flow position:', position)
 
       nodeId++
       const newNode: Node<WorkflowNodeData> = {
@@ -116,42 +137,28 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
         position,
         data: {
           label: label || type.charAt(0).toUpperCase() + type.slice(1),
-          // No description for new nodes
         },
       }
 
-      setNodes((nds) => nds.concat(newNode))
+      console.log('🔵 New node created:', newNode)
+      console.log('🔵 Current nodes before update:', nodes)
+
+      setNodes((nds) => {
+        const updated = nds.concat(newNode)
+        console.log('🟢 setNodes called - new nodes array:', updated)
+        console.log('🟢 New nodes count:', updated.length)
+        return updated
+      })
+
+      console.log('🟢 Toast should show now')
+      toast.success(`${label} added to canvas!`)
     },
-    [reactFlowInstance, setNodes]
+    [screenToFlowPosition, setNodes]
   )
 
-  // Notify parent of node changes via useEffect to avoid state update during render
-  const handleNodesChangeWrapper = useCallback(
-    (changes: any) => {
-      handleNodesChange(changes)
-    },
-    [handleNodesChange]
-  )
 
-  const handleEdgesChangeWrapper = useCallback(
-    (changes: any) => {
-      handleEdgesChange(changes)
-    },
-    [handleEdgesChange]
-  )
 
-  // Use effects to notify parent of changes
-  useEffect(() => {
-    if (onNodesChange) {
-      onNodesChange(nodes)
-    }
-  }, [nodes, onNodesChange])
 
-  useEffect(() => {
-    if (onEdgesChange) {
-      onEdgesChange(edges)
-    }
-  }, [edges, onEdgesChange])
 
   // Method to add nodes programmatically (for AI chat)
   const addNode = useCallback(
@@ -202,19 +209,51 @@ function WorkflowCanvasInner({ className, onNodesChange, onEdgesChange }: Workfl
       connectNodes,
       nodes,
       edges,
-      fitView: () => reactFlowInstance?.fitView({ padding: 0.2, duration: 800 })
+      fitView: () => fitView({ padding: 0.2, duration: 800 })
     }
   }
 
   return (
-    <div ref={reactFlowWrapper} className={cn('flex-1', className)}>
+    <div
+      ref={reactFlowWrapper}
+      className={cn('flex-1 relative', className)}
+    >
+
+
+      {/* Empty state helper */}
+      {nodes.length === 0 && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-5 pointer-events-none">
+          <div className="bg-card/95 backdrop-blur-sm px-8 py-6 rounded-2xl shadow-xl border-2 border-dashed border-primary/20 max-w-md">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Sparkles className="h-5 w-5 text-primary" />
+              </div>
+              <h3 className="font-bold text-lg">Build Your Learning Path</h3>
+            </div>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2">
+                <span className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">1</span>
+                <span><strong>Drag nodes</strong> from the sidebar to the canvas</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">2</span>
+                <span><strong>Connect nodes</strong> by dragging from one handle to another</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">3</span>
+                <span>Or use <strong>AI generation</strong> below to auto-create your workflow</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        onNodesChange={handleNodesChangeWrapper}
-        onEdgesChange={handleEdgesChangeWrapper}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onInit={setReactFlowInstance}
         onDrop={onDrop}
         onDragOver={onDragOver}
         onNodeDoubleClick={onNodeDoubleClick}

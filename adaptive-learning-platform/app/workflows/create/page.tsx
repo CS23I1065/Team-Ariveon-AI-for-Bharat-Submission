@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Node, Edge } from 'reactflow'
+import { Node, Edge, useNodesState, useEdgesState } from 'reactflow'
 import { WorkflowCanvas } from '@/components/workflow-builder/workflow-canvas'
 import { NodeSidebar } from '@/components/workflow-builder/node-sidebar'
 import { ChatBar } from '@/components/workflow-builder/chat-bar'
@@ -32,12 +32,24 @@ import {
 import { workflowsApi } from '@/lib/api'
 import ReactMarkdown from 'react-markdown'
 
+const initialNodes: Node<WorkflowNodeData>[] = [
+  {
+    id: 'start-1',
+    type: 'start',
+    position: { x: 100, y: 200 },
+    data: { label: 'Start Node' },
+  },
+]
+
 export default function CreateWorkflowPage() {
   const router = useRouter()
   const [workflowName, setWorkflowName] = useState('My Learning Path')
   const [userIntent, setUserIntent] = useState('')
-  const [nodes, setNodes] = useState<Node<WorkflowNodeData>[]>([])
-  const [edges, setEdges] = useState<Edge[]>([])
+
+  // Use React Flow hooks for state management
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+
   const [isProcessing, setIsProcessing] = useState(false)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
   const [generatedWorkflowId, setGeneratedWorkflowId] = useState<string | null>(null)
@@ -45,14 +57,6 @@ export default function CreateWorkflowPage() {
 
   useEffect(() => {
     toast.success('Welcome back!')
-  }, [])
-
-  const handleNodesChange = useCallback((newNodes: Node<WorkflowNodeData>[]) => {
-    setNodes(newNodes)
-  }, [])
-
-  const handleEdgesChange = useCallback((newEdges: Edge[]) => {
-    setEdges(newEdges)
   }, [])
 
   const handleAIMessage = useCallback(async (message: string) => {
@@ -349,8 +353,12 @@ export default function CreateWorkflowPage() {
 
           {/* Canvas */}
           <WorkflowCanvas
-            onNodesChange={handleNodesChange}
-            onEdgesChange={handleEdgesChange}
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            setNodes={setNodes}
+            setEdges={setEdges}
           />
         </div>
 

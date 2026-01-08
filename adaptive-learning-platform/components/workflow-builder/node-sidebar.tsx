@@ -91,9 +91,19 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
   )
 
   const onDragStart = (event: DragEvent<HTMLDivElement>, nodeType: string, label: string) => {
+    console.log('🟡 === DRAG START ===')
+    console.log('🟡 Node type:', nodeType)
+    console.log('🟡 Label:', label)
+
     event.dataTransfer.setData('application/reactflow', nodeType)
     event.dataTransfer.setData('nodeLabel', label)
     event.dataTransfer.effectAllowed = 'move'
+
+    console.log('🟡 Data set in dataTransfer:', {
+      'application/reactflow': nodeType,
+      'nodeLabel': label,
+      effectAllowed: 'move'
+    })
   }
 
   return (
@@ -107,7 +117,7 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
           Workflow Nodes
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Drag nodes onto the canvas
+          Drag nodes onto the canvas or use AI generation
         </p>
       </div>
 
@@ -137,6 +147,7 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
                 className={cn(
                   'p-3 rounded-xl border-2 cursor-grab active:cursor-grabbing transition-all',
                   'hover:shadow-lg hover:scale-[1.02] hover:border-primary/50',
+                  'active:opacity-50 active:scale-95',
                   'group bg-card'
                 )}
               >
