@@ -563,31 +563,31 @@ Currently no rate limiting is implemented. This will be added in production.
 
 ---
 
-## N8n Integration
+## Agents API Integration
 
-The backend communicates with n8n workflows via webhooks:
+The backend communicates with agents.py (Python FastAPI server) for all AI agent functions:
 
-- **Node 1**: `/webhook/gen-found` - Roadmap generation
-- **Node 2**: `/webhook/tutor-prompt-generator` - Tutor prompt generation
-- **Node 3**: `/webhook/practice-generator` - Practice questions
-- **Node 4**: `/webhook/evaluator` - Answer evaluation
-- **Node 5**: `/webhook/mistake-analysis` - Mistake analysis
+- **Node 1**: `/gen-found` - Roadmap generation
+- **Node 2**: `/tutor-prompt-generator` - Tutor prompt generation
+- **Node 3**: `/practice-generator` - Practice questions
+- **Node 4**: `/evaluator` - Answer evaluation
+- **Node 5**: `/mistake-analysis` - Mistake analysis
 
-Configure `N8N_WEBHOOK_URL` in `.env`:
+Configure `AGENTS_API_URL` in `.env`:
 ```
-N8N_WEBHOOK_URL=http://localhost:5678/webhook
+AGENTS_API_URL=http://localhost:8000
 ```
 
 ---
 
 ## Testing
 
-Run n8n integration tests:
+Run agents.py integration tests:
 ```bash
 npm run test:n8n
 ```
 
-This will test all 5 n8n webhook endpoints.
+This will test all 5 agents.py API endpoints.
 
 ---
 
@@ -597,7 +597,7 @@ Required in `.env`:
 ```
 GEMINI_API_KEY=your_gemini_api_key
 SESSION_SECRET=your_session_secret
-N8N_WEBHOOK_URL=http://localhost:5678/webhook
+AGENTS_API_URL=http://localhost:8000
 PORT=3000
 NODE_ENV=development
 ```

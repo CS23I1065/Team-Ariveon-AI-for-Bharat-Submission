@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Brain, Map, Sparkles, Target, Zap, TrendingUp, ArrowRight, CheckCircle2 } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Brain, Map, Sparkles, Target, Zap, TrendingUp, ArrowRight, CheckCircle2, Info } from "lucide-react"
 
 export default function LandingPage() {
   return (
@@ -11,7 +12,7 @@ export default function LandingPage() {
           <div className="bg-primary p-1.5 rounded-lg">
             <Brain className="h-6 w-6 text-primary-foreground" />
           </div>
-          <span className="text-xl font-bold tracking-tight">AdaptLearn</span>
+          <span className="text-xl font-bold tracking-tight">Ariveon</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
           <Link className="text-sm font-medium hover:text-primary transition-colors" href="#features">
@@ -56,6 +57,19 @@ export default function LandingPage() {
                 </Button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Disclaimer Section */}
+        <section className="w-full py-8 bg-background">
+          <div className="container px-4 md:px-6 mx-auto max-w-4xl">
+            <Alert className="border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950">
+              <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <AlertTitle className="text-blue-900 dark:text-blue-100">Disclaimer</AlertTitle>
+              <AlertDescription className="text-blue-800 dark:text-blue-200">
+                The data and statistics displayed on this page are for demonstration purposes only and do not represent actual user information or platform metrics.
+              </AlertDescription>
+            </Alert>
           </div>
         </section>
 
@@ -168,7 +182,7 @@ export default function LandingPage() {
                 Ready to start your personalized learning journey?
               </h2>
               <p className="mx-auto max-w-[600px] text-primary-foreground/80 md:text-xl font-medium">
-                Join 1000+ learners who are mastering new skills faster than ever with AdaptLearn.
+                Join 1000+ learners who are mastering new skills faster than ever with Ariveon.
               </p>
               <Button size="lg" variant="secondary" className="mt-8 h-12 px-8 text-base font-bold shadow-xl" asChild>
                 <Link href="/register">
@@ -187,7 +201,7 @@ export default function LandingPage() {
               <div className="bg-primary p-1.5 rounded-lg">
                 <Brain className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-lg font-bold">AdaptLearn</span>
+              <span className="text-lg font-bold">Ariveon</span>
             </Link>
             <p className="text-sm text-muted-foreground font-medium">
               The next generation of AI-driven adaptive learning.
@@ -255,7 +269,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="container px-4 md:px-6 mx-auto mt-12 pt-8 border-t text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} AdaptLearn. All rights reserved.
+          © {new Date().getFullYear()} Ariveon. All rights reserved.
         </div>
       </footer>
     </div>

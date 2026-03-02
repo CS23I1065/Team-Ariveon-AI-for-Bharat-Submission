@@ -216,9 +216,18 @@ function WorkflowCanvasInner({
   return (
     <div
       ref={reactFlowWrapper}
-      className={cn('flex-1 relative', className)}
+      className={cn('flex-1 relative h-full w-full', className)}
     >
 
+
+      {/* Disclaimer */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+        <div className="bg-blue-50 dark:bg-blue-950/50 backdrop-blur-sm px-4 py-2 rounded-lg border border-blue-200 dark:border-blue-800 shadow-sm">
+          <p className="text-xs text-blue-800 dark:text-blue-200 font-large">
+            ℹ️ These nodes represent a subset of the workflow. Additional nodes like Revision Node, Resource Node, Challenge Node etc. will be available in future updates.
+          </p>
+        </div>
+      </div>
 
       {/* Empty state helper */}
       {nodes.length === 0 && (
@@ -243,6 +252,11 @@ function WorkflowCanvasInner({
                 <span className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">3</span>
                 <span>Or use <strong>AI generation</strong> below to auto-create your workflow</span>
               </p>
+              <div className="mt-4 pt-3 border-t border-primary/10">
+                <p className="text-xs text-muted-foreground/80">
+                  💡 <strong>Tip:</strong> Click and drag to pan, scroll to zoom, or use controls at bottom-left
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -258,9 +272,15 @@ function WorkflowCanvasInner({
         onDragOver={onDragOver}
         onNodeDoubleClick={onNodeDoubleClick}
         nodeTypes={nodeTypes}
-        fitView
+        defaultViewport={{ x: 0, y: 0, zoom: 1 }}
         snapToGrid
         snapGrid={[15, 15]}
+        panOnDrag
+        panOnScroll
+        zoomOnScroll
+        zoomOnPinch
+        minZoom={0.1}
+        maxZoom={4}
         defaultEdgeOptions={{
           animated: true,
           style: { strokeWidth: 2, stroke: 'var(--primary)' },

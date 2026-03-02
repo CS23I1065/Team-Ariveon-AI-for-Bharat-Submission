@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
+import { getPercentageColor } from "@/lib/percentage-colors"
 
 interface PracticeViewProps {
   subtopicId: string
@@ -126,19 +127,22 @@ export function PracticeView({ subtopicId, workflowId, topic, coveredUnits, onCo
   }
 
   if (status === "results" && results) {
+    const percentage = results.percentage || 0
+    const bgColorClass = percentage >= 70 ? "bg-green-600" : percentage >= 30 ? "bg-yellow-600" : "bg-red-600"
+    
     return (
       <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
         <Card className="border-primary/20 overflow-hidden shadow-xl">
           <div
             className={cn(
               "p-8 text-center text-white",
-              results.score >= 70 ? "bg-success" : results.score >= 40 ? "bg-warning" : "bg-destructive",
+              bgColorClass,
             )}
           >
             <div className="inline-flex items-center justify-center h-24 w-24 rounded-full bg-white/20 border-4 border-white/30 mb-4">
-              <span className="text-3xl font-black">{results.percentage}%</span>
+              <span className="text-3xl font-black">{percentage}%</span>
             </div>
-            <h2 className="text-3xl font-black mb-2">{results.score >= 70 ? "Mastery Achieved!" : "Good Effort!"}</h2>
+            <h2 className="text-3xl font-black mb-2">{percentage >= 70 ? "Mastery Achieved!" : "Good Effort!"}</h2>
             <p className="font-bold opacity-90">{results.overall_feedback}</p>
           </div>
           <CardContent className="p-8">
@@ -155,8 +159,8 @@ export function PracticeView({ subtopicId, workflowId, topic, coveredUnits, onCo
               </div>
               <div className="bg-secondary/50 p-4 rounded-xl text-center space-y-1">
                 <p className="text-xs font-bold text-muted-foreground uppercase">Status</p>
-                <p className={cn("text-xl font-black", results.score >= 70 ? "text-success" : "text-destructive")}>
-                  {results.score >= 70 ? "Passed" : "Needs Review"}
+                <p className={cn("text-xl font-black", getPercentageColor(percentage).text)}>
+                  {percentage >= 70 ? "Passed" : "Needs Review"}
                 </p>
               </div>
             </div>
@@ -189,7 +193,7 @@ export function PracticeView({ subtopicId, workflowId, topic, coveredUnits, onCo
             </div>
 
             <div className="flex gap-4 pt-8">
-              {results.score < 70 ? (
+              {percentage < 70 ? (
                 <Button
                   className="flex-1 gradient-primary h-12 font-bold shadow-lg shadow-primary/20"
                   onClick={startPractice}

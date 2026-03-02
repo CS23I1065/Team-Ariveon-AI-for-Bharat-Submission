@@ -11,7 +11,7 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 // <CHANGE> Updated metadata for AI learning platform
 export const metadata: Metadata = {
-  title: 'AdaptLearn - AI-Powered Adaptive Learning Platform',
+  title: 'Ariveon - AI-Powered Adaptive Learning Platform',
   description: 'Personalized learning roadmaps, adaptive tutoring, and intelligent practice powered by AI',
   generator: 'v0.app',
   icons: {

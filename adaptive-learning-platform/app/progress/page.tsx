@@ -4,8 +4,10 @@ import { useEffect, useState } from "react"
 import { mockProgressSummary, mockStudyStats, mockWorkflowProgress } from "@/lib/mock-data"
 import type { ProgressSummary } from "@/lib/api/types"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { getPercentageColor } from "@/lib/percentage-colors"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell } from "recharts"
-import { Brain, Trophy, Clock, Target, Loader2, Flame, TrendingUp, Award, Calendar, Zap, CheckCircle2 } from "lucide-react"
+import { Brain, Trophy, Clock, Target, Loader2, Flame, TrendingUp, Award, Calendar, Zap, CheckCircle2, Info } from "lucide-react"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
@@ -75,6 +77,15 @@ export default function ProgressPage() {
               {mockStudyStats.currentStreak} Day Streak
             </Badge>
           </div>
+
+          {/* Disclaimer Alert */}
+          <Alert className="border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950">
+            <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <AlertTitle className="text-blue-900 dark:text-blue-100">Disclaimer</AlertTitle>
+            <AlertDescription className="text-blue-800 dark:text-blue-200">
+              The data displayed on this page is for demonstration purposes only and does not represent actual user data or learning metrics.
+            </AlertDescription>
+          </Alert>
 
           {/* Stats Overview */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -285,14 +296,14 @@ export default function ProgressPage() {
                       <div className="flex-1 min-w-0 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="font-bold truncate">{w.workflow.user_intent}</p>
-                          <span className="text-lg font-bold text-primary">{w.completion_percentage}%</span>
+                          <span className={`text-lg font-bold ${getPercentageColor(w.completion_percentage).text}`}>{w.completion_percentage}%</span>
                         </div>
                         <Progress value={w.completion_percentage} className="h-2" />
                       </div>
                       <div className="flex items-center gap-6 text-center">
                         <div>
                           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Confidence</p>
-                          <p className="text-lg font-bold text-green-600">{w.average_confidence}%</p>
+                          <p className={`text-lg font-bold ${getPercentageColor(w.average_confidence).text}`}>{w.average_confidence}%</p>
                         </div>
                         <div>
                           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Time</p>

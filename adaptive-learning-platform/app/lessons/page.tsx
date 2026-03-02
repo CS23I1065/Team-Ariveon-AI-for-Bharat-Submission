@@ -5,6 +5,7 @@ import { mockActiveLessons, mockTutorSessions } from "@/lib/mock-data"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { PrototypeDisclaimerDialog } from "@/components/ui/prototype-disclaimer-dialog"
 import { BookOpen, Play, Clock, ArrowRight, Loader2, MessageSquare, TrendingUp, Brain, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 export default function LessonsPage() {
   const [lessons, setLessons] = useState(mockActiveLessons)
   const [isLoading, setIsLoading] = useState(true)
+  const [showDisclaimerDialog, setShowDisclaimerDialog] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -22,6 +24,11 @@ export default function LessonsPage() {
     }, 500)
     return () => clearTimeout(timer)
   }, [])
+
+  const handlePrototypeClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    setShowDisclaimerDialog(true)
+  }
 
   const getSessionMessages = (subtopicId: string) => {
     const session = mockTutorSessions[subtopicId]
@@ -46,6 +53,7 @@ export default function LessonsPage() {
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
+          <PrototypeDisclaimerDialog open={showDisclaimerDialog} onOpenChange={setShowDisclaimerDialog} />
           <div className="p-8 max-w-6xl mx-auto space-y-8">
             <div>
               <h1 className="text-3xl font-bold tracking-tight">Active Lessons</h1>
@@ -156,11 +164,9 @@ export default function LessonsPage() {
                             </span>
                           </div>
                         </div>
-                        <Button className="gradient-primary h-12 shrink-0 px-8" asChild>
-                          <Link href={`/learn/${lesson.id}`}>
-                            <Play className="h-5 w-5 mr-2" />
-                            Resume Session
-                          </Link>
+                        <Button className="gradient-primary h-12 shrink-0 px-8" onClick={handlePrototypeClick}>
+                          <Play className="h-5 w-5 mr-2" />
+                          Resume Session
                         </Button>
                       </div>
 
@@ -199,10 +205,8 @@ export default function LessonsPage() {
                 <p className="text-muted-foreground max-w-md mt-2">
                   Continue your learning path or explore new topics with the AI tutor
                 </p>
-                <Button className="mt-4" variant="outline" asChild>
-                  <Link href="/workflows">
-                    Browse Learning Paths <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
+                <Button className="mt-4" variant="outline" onClick={handlePrototypeClick}>
+                  Browse Learning Paths <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </CardContent>
             </Card>

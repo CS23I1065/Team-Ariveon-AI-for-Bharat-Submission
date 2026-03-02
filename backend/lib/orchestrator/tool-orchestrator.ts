@@ -187,7 +187,7 @@ Analyze the user's intent and their profile, then design the optimal workflow by
 
 6. **Configuring Nodes** - For each node, provide a 'config' object with relevant settings.
    - For 'roadmap': { "days": number } (Must match estimatedDays)
-   - For 'practice': { "questionType": "objective" | "subjective" }
+   - For 'practice': { "questionType": "objective" }
    - For 'tutor': { "learningMode": "guided" | "direct" }
 
 Trust your judgment. Be creative. Focus on what the user is actually asking for.

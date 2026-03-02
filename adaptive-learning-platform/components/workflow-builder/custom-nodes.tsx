@@ -37,7 +37,7 @@ export interface WorkflowNodeData {
   config?: Record<string, any>
   // New configuration fields
   days?: string
-  questionType?: 'subjective' | 'objective'
+  questionType?: 'objective'
   learningMode?: 'guided' | 'direct'
 }
 
@@ -193,7 +193,6 @@ function BaseNode({
                 onChange={(e) => updateData({ questionType: e.target.value as any })}
               >
                 <option value="objective">Objective</option>
-                <option value="subjective">Subjective</option>
               </select>
             </div>
           )}

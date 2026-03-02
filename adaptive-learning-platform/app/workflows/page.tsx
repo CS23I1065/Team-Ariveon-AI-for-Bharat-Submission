@@ -5,6 +5,7 @@ import type { Workflow, WorkflowSummary } from "@/lib/api/types"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { getPercentageColor } from "@/lib/percentage-colors"
 import { Plus, Brain, ArrowRight, Loader2, Trash2, Clock, Target, TrendingUp, BookOpen, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
@@ -192,7 +193,7 @@ export default function WorkflowsPage() {
                               </div>
                             </div>
                             <div className="text-right">
-                              <p className="text-2xl font-bold text-primary">{progress?.completion_percentage || 0}%</p>
+                              <p className={`text-2xl font-bold ${getPercentageColor(progress?.completion_percentage || 0).text}`}>{progress?.completion_percentage || 0}%</p>
                               <p className="text-sm text-muted-foreground">Complete</p>
                             </div>
                           </div>
@@ -211,8 +212,8 @@ export default function WorkflowsPage() {
                               {subtopicsCount} Subtopics
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <TrendingUp className="h-4 w-4 text-green-500" />
-                              {progress?.average_confidence || 0}% Confidence
+                              <TrendingUp className={`h-4 w-4 ${getPercentageColor(progress?.average_confidence || 0).text}`} />
+                              <span className={getPercentageColor(progress?.average_confidence || 0).text}>{progress?.average_confidence || 0}%</span> Confidence
                             </span>
                             <span className="flex items-center gap-1.5">
                               <Clock className="h-4 w-4" />

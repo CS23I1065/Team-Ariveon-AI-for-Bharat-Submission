@@ -25,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
+import { getPercentageColor } from "@/lib/percentage-colors"
 import {
   Accordion,
   AccordionContent,
@@ -299,7 +300,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
               <Card className="border-primary/10 shadow-sm overflow-hidden">
                 <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 text-center border-b">
                   <div className="inline-flex items-center justify-center h-24 w-24 rounded-full border-4 border-primary/20 relative mb-4 bg-card">
-                    <span className="text-2xl font-black text-primary">{completionPercentage}%</span>
+                    <span className={`text-2xl font-black ${getPercentageColor(completionPercentage).text}`}>{completionPercentage}%</span>
                   </div>
                   <h3 className="text-lg font-bold">Overall Progress</h3>
                   <Progress value={completionPercentage} className="h-2 mt-3" />
@@ -308,7 +309,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
                   <div className="grid grid-cols-2 divide-x border-b">
                     <div className="p-4 text-center">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Confidence</p>
-                      <p className="text-xl font-black text-green-600">{avgConfidence}%</p>
+                      <p className={`text-xl font-black ${getPercentageColor(avgConfidence).text}`}>{avgConfidence}%</p>
                     </div>
                     <div className="p-4 text-center">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Time Spent</p>

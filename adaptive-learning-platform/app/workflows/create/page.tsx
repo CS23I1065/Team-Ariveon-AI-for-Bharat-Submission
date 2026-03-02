@@ -347,12 +347,13 @@ export default function CreateWorkflowPage() {
         </header>
 
         {/* Main Content */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden min-h-0">
           {/* Sidebar */}
           <NodeSidebar />
 
           {/* Canvas */}
           <WorkflowCanvas
+            className="flex-1"
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}

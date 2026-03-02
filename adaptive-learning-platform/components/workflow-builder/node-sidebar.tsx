@@ -15,7 +15,6 @@ import {
   CheckCircle2
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useState } from 'react'
 
 interface NodeTypeItem {
@@ -107,9 +106,9 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
   }
 
   return (
-    <div className={cn('w-72 border-r bg-card flex flex-col', className)}>
+    <div className={cn('w-72 border-r bg-card flex flex-col h-full', className)}>
       {/* Header */}
-      <div className="p-4 border-b">
+      <div className="p-4 border-b shrink-0">
         <h2 className="font-bold text-lg flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
             <BookOpen className="h-4 w-4 text-primary" />
@@ -122,7 +121,7 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
       </div>
 
       {/* Search */}
-      <div className="p-4 border-b">
+      <div className="p-4 border-b shrink-0">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -135,8 +134,8 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
       </div>
 
       {/* Node List */}
-      <ScrollArea className="flex-1">
-        <div className="p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="p-4 space-y-3 pb-8">
           {filteredNodes.map((node) => {
             const Icon = node.icon
             return (
@@ -172,7 +171,7 @@ export function NodeSidebar({ className }: NodeSidebarProps) {
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   )
 }

@@ -36,7 +36,7 @@ export default function LoginPage() {
         <div className="bg-primary p-2 rounded-xl transition-transform group-hover:scale-110">
           <Brain className="h-8 w-8 text-primary-foreground" />
         </div>
-        <span className="text-3xl font-bold tracking-tight">AdaptLearn</span>
+        <span className="text-3xl font-bold tracking-tight">Ariveon</span>
       </Link>
 
       <Card className="w-full max-w-[420px] shadow-2xl border-primary/10">

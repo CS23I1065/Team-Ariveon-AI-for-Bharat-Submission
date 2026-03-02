@@ -5,6 +5,7 @@ import { mockPracticeTopics, mockStudyStats } from "@/lib/mock-data"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { PrototypeDisclaimerDialog } from "@/components/ui/prototype-disclaimer-dialog"
 import { CheckSquare, Play, Trophy, Target, ArrowRight, Loader2, Brain, Zap, Award, TrendingUp, BarChart2 } from "lucide-react"
 import Link from "next/link"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils"
 export default function PracticePage() {
   const [topics, setTopics] = useState(mockPracticeTopics)
   const [isLoading, setIsLoading] = useState(true)
+  const [showDisclaimerDialog, setShowDisclaimerDialog] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -23,6 +25,11 @@ export default function PracticePage() {
     }, 500)
     return () => clearTimeout(timer)
   }, [])
+
+  const handlePrototypeClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    setShowDisclaimerDialog(true)
+  }
 
   const masteredTopics = topics.filter((t) => t.mastery >= 80)
   const inProgressTopics = topics.filter((t) => t.mastery > 0 && t.mastery < 80)
@@ -46,6 +53,7 @@ export default function PracticePage() {
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
+          <PrototypeDisclaimerDialog open={showDisclaimerDialog} onOpenChange={setShowDisclaimerDialog} />
           <div className="p-8 max-w-6xl mx-auto space-y-8">
             <div>
               <h1 className="text-3xl font-bold tracking-tight">Practice</h1>
@@ -140,10 +148,8 @@ export default function PracticePage() {
                         <div className="mt-4">
                           <Progress value={topic.mastery} className="h-2 bg-green-100" />
                         </div>
-                        <Button variant="outline" size="sm" className="w-full mt-4" asChild>
-                          <Link href={`/learn/${topic.id}`}>
-                            Practice Again <ArrowRight className="ml-2 h-3 w-3" />
-                          </Link>
+                        <Button variant="outline" size="sm" className="w-full mt-4" onClick={handlePrototypeClick}>
+                          Practice Again <ArrowRight className="ml-2 h-3 w-3" />
                         </Button>
                       </CardContent>
                     </Card>
@@ -186,11 +192,9 @@ export default function PracticePage() {
                         <div className="mt-4">
                           <Progress value={topic.mastery} className="h-2" />
                         </div>
-                        <Button className="w-full mt-4 gradient-primary" asChild>
-                          <Link href={`/learn/${topic.id}`}>
-                            <Play className="h-4 w-4 mr-2" />
-                            Continue Practice
-                          </Link>
+                        <Button className="w-full mt-4 gradient-primary" onClick={handlePrototypeClick}>
+                          <Play className="h-4 w-4 mr-2" />
+                          Continue Practice
                         </Button>
                       </CardContent>
                     </Card>
@@ -223,10 +227,8 @@ export default function PracticePage() {
                             </p>
                           </div>
                         </div>
-                        <Button variant="outline" className="w-full mt-4 group-hover:border-primary group-hover:text-primary" asChild>
-                          <Link href={`/learn/${topic.id}`}>
-                            Start Practice <ArrowRight className="ml-2 h-4 w-4" />
-                          </Link>
+                        <Button variant="outline" className="w-full mt-4 group-hover:border-primary group-hover:text-primary" onClick={handlePrototypeClick}>
+                          Start Practice <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                       </CardContent>
                     </Card>

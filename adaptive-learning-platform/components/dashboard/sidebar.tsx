@@ -46,7 +46,7 @@ export function DashboardSidebar() {
           <div className="bg-primary p-1.5 rounded-lg shrink-0">
             <Brain className="h-6 w-6 text-primary-foreground" />
           </div>
-          {!isCollapsed && <span className="text-xl font-bold tracking-tight">AdaptLearn</span>}
+          {!isCollapsed && <span className="text-xl font-bold tracking-tight">Ariveon</span>}
         </Link>
         <Button variant="ghost" size="icon" className="hidden md:flex" onClick={() => setIsCollapsed(!isCollapsed)}>
           {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}

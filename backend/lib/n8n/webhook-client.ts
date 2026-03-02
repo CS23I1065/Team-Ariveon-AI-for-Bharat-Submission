@@ -1,21 +1,21 @@
 /**
- * N8n Webhook Client
- * Calls n8n workflows via webhooks for all nodes
+ * Agents API Client
+ * Calls agents.py endpoints for all AI agent functions
  */
 
 import axios, { AxiosInstance } from 'axios';
 import logger from '../../utils/logger';
 
 /**
- * N8n Webhook Client
- * Handles all webhook calls to n8n workflows
+ * Agents API Client
+ * Handles all calls to agents.py (replaces n8n webhooks)
  */
 export class N8nWebhookClient {
   private client: AxiosInstance;
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.N8N_WEBHOOK_URL || 'http://localhost:5678/webhook';
+    this.baseUrl = process.env.AGENTS_API_URL || 'http://localhost:8000';
 
     this.client = axios.create({
       baseURL: this.baseUrl,
@@ -25,7 +25,7 @@ export class N8nWebhookClient {
       },
     });
 
-    logger.info('N8n Webhook Client initialized', {
+    logger.info('Agents API Client initialized', {
       baseUrl: this.baseUrl,
     });
   }
@@ -48,7 +48,7 @@ export class N8nWebhookClient {
     }>;
   }> {
     try {
-      logger.info('Calling n8n Node 1: Roadmap Generator', {
+      logger.info('Calling agents.py /gen-found: Roadmap Generator', {
         topic: input.topic,
         level: input.level,
         duration: input.duration,
@@ -97,7 +97,7 @@ export class N8nWebhookClient {
     }>;
   }): Promise<{ prompt: string }> {
     try {
-      logger.info('Calling n8n Node 2.0: Tutor Prompt Generator', {
+      logger.info('Calling agents.py /tutor-prompt-generator: Tutor Prompt Generator', {
         topic: input.current_lesson.topic,
         learning_style: input.user_profile.learning_style,
       });
@@ -170,7 +170,7 @@ export class N8nWebhookClient {
     }>;
   }> {
     try {
-      logger.info('Calling n8n Node 3: Practice Generator', {
+      logger.info('Calling agents.py /practice-generator: Practice Generator', {
         topic: input.topic,
         test_mode: input.test_mode,
         num_questions: input.num_questions,
@@ -219,12 +219,12 @@ export class N8nWebhookClient {
     }>;
   }> {
     try {
-      logger.info('Calling n8n Node 4: Evaluator (Practice)', {
+      logger.info('Calling agents.py /evaluator: Evaluator (Practice)', {
         topic: input.topic,
         num_questions: input.questions.length,
       });
 
-      // Transform to match n8n format
+      // Transform to match agents.py format
       const n8nInput = {
         topic: input.topic,
         covered_units: [input.topic],
@@ -307,7 +307,7 @@ export class N8nWebhookClient {
     }>;
   }> {
     try {
-      logger.info('Calling n8n Node 4: Evaluator', {
+      logger.info('Calling agents.py /evaluator: Evaluator', {
         topic: input.topic,
         num_questions: input.questions.length,
       });
@@ -355,7 +355,7 @@ export class N8nWebhookClient {
     }>;
   }> {
     try {
-      logger.info('Calling n8n Node 5: Mistake Analysis', {
+      logger.info('Calling agents.py /mistake-analysis: Mistake Analysis', {
         topic: input.topic,
         num_questions: input.questions.length,
       });
@@ -377,7 +377,7 @@ export class N8nWebhookClient {
   }
 
   /**
-   * Fallback tutor prompt if n8n is unavailable
+   * Fallback tutor prompt if agents.py is unavailable
    */
   private getFallbackTutorPrompt(input: any): { prompt: string } {
     const { current_lesson, user_profile } = input;
