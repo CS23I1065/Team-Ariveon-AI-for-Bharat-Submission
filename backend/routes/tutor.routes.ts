@@ -3,8 +3,7 @@
  * Endpoints for tutor session management and interactions
  */
 
-import express, { Response } from 'express';
-import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
+import express, { Request, Response } from 'express';
 import { asyncHandler, AppError } from '../middleware/error.middleware';
 import { validate, idParamSchema } from '../middleware/validation.middleware';
 import { n8nClient } from '../lib/n8n/webhook-client';
@@ -16,19 +15,16 @@ import { HumanMessage, AIMessage } from '@langchain/core/messages';
 
 const router = express.Router();
 
-// All tutor routes require authentication
-router.use(authMiddleware);
-
 /**
  * Create tutor session
  * POST /api/tutor/session
  */
 router.post(
   '/session',
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const {
@@ -224,12 +220,12 @@ router.post(
 router.get(
   '/session/:id',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const session = db
@@ -268,13 +264,13 @@ router.get(
 router.put(
   '/session/:id',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
     const { message, role } = req.body;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const session = db
@@ -352,13 +348,13 @@ router.put(
 router.post(
   '/session/:id/complete-subtopic',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
     const { confidence_score } = req.body;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const session = db
@@ -421,11 +417,11 @@ router.post(
  */
 router.get(
   '/sessions',
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const limit = parseInt(req.query.limit as string) || 20;

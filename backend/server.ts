@@ -75,11 +75,7 @@ app.get('/', (req, res) => {
     endpoints: {
       health: '/health',
       auth: {
-        register: 'POST /api/auth/register',
-        login: 'POST /api/auth/login',
-        me: 'GET /api/auth/me',
-        profile: 'PUT /api/auth/profile',
-        logout: 'POST /api/auth/logout'
+        register: 'POST /api/auth/register'
       },
       workflows: {
         generate: 'POST /api/workflows/generate',

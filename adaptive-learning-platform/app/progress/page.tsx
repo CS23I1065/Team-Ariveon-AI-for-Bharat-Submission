@@ -11,7 +11,6 @@ import { Brain, Trophy, Clock, Target, Loader2, Flame, TrendingUp, Award, Calend
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { Badge } from "@/components/ui/badge"
 
 export default function ProgressPage() {
@@ -28,14 +27,14 @@ export default function ProgressPage() {
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex min-h-screen bg-background">
           <DashboardSidebar />
           <main className="flex-1 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </main>
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
@@ -61,7 +60,7 @@ export default function ProgressPage() {
   const COLORS = ["#22c55e", "#3b82f6", "#e5e7eb"]
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto p-8 max-w-7xl mx-auto space-y-8">
@@ -318,6 +317,6 @@ export default function ProgressPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
+    
   )
 }

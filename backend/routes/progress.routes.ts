@@ -3,9 +3,8 @@
  * Endpoints for tracking and managing learning progress
  */
 
-import express from 'express';
+import express, { Request } from 'express';
 import { db } from '../database/db';
-import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { AppError } from '../middleware/error.middleware';
 import logger from '../utils/logger';
 
@@ -15,9 +14,9 @@ const router = express.Router();
  * GET /api/progress/workflow/:workflow_id
  * Get overall progress for a workflow
  */
-router.get('/workflow/:workflow_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/workflow/:workflow_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { workflow_id } = req.params;
 
     // Verify workflow ownership
@@ -97,9 +96,9 @@ router.get('/workflow/:workflow_id', authMiddleware, async (req: AuthRequest, re
  * GET /api/progress/subtopic/:subtopic_id
  * Get detailed progress for a specific subtopic
  */
-router.get('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/subtopic/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     // Get progress record
@@ -205,9 +204,9 @@ router.get('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, re
  * PUT /api/progress/subtopic/:subtopic_id
  * Update progress for a subtopic
  */
-router.put('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.put('/subtopic/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
     const { status, confidence_score, time_spent_seconds } = req.body;
 
@@ -280,9 +279,9 @@ router.put('/subtopic/:subtopic_id', authMiddleware, async (req: AuthRequest, re
  * GET /api/progress/summary
  * Get summary of all workflows progress for current user
  */
-router.get('/summary', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/summary', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
 
     // Get all workflows
     const workflows = db

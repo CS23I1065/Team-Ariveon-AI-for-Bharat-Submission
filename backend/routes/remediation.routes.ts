@@ -3,10 +3,9 @@
  * Endpoints for managing remediation workflows
  */
 
-import express from 'express';
+import express, { Request } from 'express';
 import { db } from '../database/db';
 import { RemediationWorkflowManager } from '../lib/workflow/remediation-manager';
-import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { AppError } from '../middleware/error.middleware';
 import logger from '../utils/logger';
 
@@ -16,9 +15,9 @@ const router = express.Router();
  * POST /api/remediation/check-readiness/:subtopic_id
  * Check if student is ready to retry practice after remediation
  */
-router.post('/check-readiness/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.post('/check-readiness/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     const readiness = await RemediationWorkflowManager.checkRemediationReadiness(
@@ -45,9 +44,9 @@ router.post('/check-readiness/:subtopic_id', authMiddleware, async (req: AuthReq
  * POST /api/remediation/retry-practice/:subtopic_id
  * Retry practice after remediation
  */
-router.post('/retry-practice/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.post('/retry-practice/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     // Check if ready
@@ -94,9 +93,9 @@ router.post('/retry-practice/:subtopic_id', authMiddleware, async (req: AuthRequ
  * GET /api/remediation/history/:subtopic_id
  * Get remediation history for a subtopic
  */
-router.get('/history/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/history/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     // Get all mistake analyses

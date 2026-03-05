@@ -3,12 +3,11 @@
  * Endpoints for practice generation, submission, and management
  */
 
-import express from 'express';
+import express, { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../database/db';
 import { n8nClient } from '../lib/n8n/webhook-client';
 import { RemediationWorkflowManager } from '../lib/workflow/remediation-manager';
-import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
 import { AppError } from '../middleware/error.middleware';
 import logger from '../utils/logger';
 
@@ -18,9 +17,9 @@ const router = express.Router();
  * POST /api/practice/generate
  * Generate practice questions for covered subtopics
  */
-router.post('/generate', authMiddleware, async (req: AuthRequest, res, next) => {
+router.post('/generate', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { workflow_id, topic, covered_units, test_mode, num_questions, learning_depth } = req.body;
 
     // Validate required fields
@@ -66,9 +65,9 @@ router.post('/generate', authMiddleware, async (req: AuthRequest, res, next) => 
  * POST /api/practice/submit
  * Submit practice answers for evaluation
  */
-router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
+router.post('/submit', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const {
       workflow_id,
       subtopic_id,
@@ -237,7 +236,7 @@ router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
           question: questions[i].question || questions[i].problem_statement,
           correct_option: 0,
         })),
-        user_answers: answers.map((ans, i) => ({
+        user_answers: answers.map((ans: any, i: number) => ({
           id: i + 1,
           answer: ans,
         })),
@@ -337,9 +336,9 @@ router.post('/submit', authMiddleware, async (req: AuthRequest, res, next) => {
  * GET /api/practice/attempts/:subtopic_id
  * Get practice attempts for a subtopic
  */
-router.get('/attempts/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/attempts/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     const attempts = db
@@ -370,9 +369,9 @@ router.get('/attempts/:subtopic_id', authMiddleware, async (req: AuthRequest, re
  * GET /api/practice/evaluations/:subtopic_id
  * Get evaluations for a subtopic
  */
-router.get('/evaluations/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/evaluations/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     const evaluations = db
@@ -404,9 +403,9 @@ router.get('/evaluations/:subtopic_id', authMiddleware, async (req: AuthRequest,
  * GET /api/practice/mistakes/:subtopic_id
  * Get mistake analyses for a subtopic
  */
-router.get('/mistakes/:subtopic_id', authMiddleware, async (req: AuthRequest, res, next) => {
+router.get('/mistakes/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
     const analyses = db

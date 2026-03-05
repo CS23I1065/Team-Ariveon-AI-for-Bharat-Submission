@@ -8,7 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Loader2, Clock, Target, Sparkles, ArrowRight, BookOpen } from "lucide-react"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
 import { toast } from "sonner"
 import Link from "next/link"
@@ -51,19 +50,19 @@ export default function WorkflowTemplatesPage() {
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex min-h-screen bg-background">
           <DashboardSidebar />
           <main className="flex-1 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </main>
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
@@ -160,6 +159,6 @@ export default function WorkflowTemplatesPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
+    
   )
 }

@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Settings, User, Bell, Palette, Shield, Save } from "lucide-react"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { toast } from "sonner"
 
@@ -25,7 +24,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
@@ -146,6 +145,6 @@ export default function SettingsPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
+    
   )
 }

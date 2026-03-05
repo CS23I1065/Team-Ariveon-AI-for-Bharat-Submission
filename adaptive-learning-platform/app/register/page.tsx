@@ -11,60 +11,31 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Brain, Loader2, Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react"
+import { Brain, Loader2, User, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
 
 export default function RegisterPage() {
   const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
   const [learningStyle, setLearningStyle] = useState("visual")
   const [pace, setPace] = useState("medium")
   const [difficulty, setDifficulty] = useState("intermediate")
-  const [passwordError, setPasswordError] = useState("")
 
   const { register, isLoading, error, clearError } = useAuthStore()
   const router = useRouter()
 
-  const validatePassword = (pwd: string) => {
-    if (pwd.length < 8) {
-      return "Password must be at least 8 characters"
-    }
-    if (!/[A-Z]/.test(pwd)) {
-      return "Password must contain at least one uppercase letter"
-    }
-    if (!/[a-z]/.test(pwd)) {
-      return "Password must contain at least one lowercase letter"
-    }
-    if (!/[0-9]/.test(pwd)) {
-      return "Password must contain at least one number"
-    }
-    return ""
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    // Validate password
-    const pwdError = validatePassword(password)
-    if (pwdError) {
-      setPasswordError(pwdError)
-      toast.error(pwdError)
-      return
-    }
     
     try {
       await register({
         name,
-        email,
-        password,
         learning_preferences: {
           learning_style: learningStyle,
           pace: pace,
           preferred_difficulty: difficulty,
         },
       })
-      toast.success("Account created successfully!")
+      toast.success("Welcome to Ariveon!")
       router.push("/dashboard")
     } catch (err) {
       // Error handled by store
@@ -82,8 +53,8 @@ export default function RegisterPage() {
 
       <Card className="w-full max-w-[480px] shadow-2xl border-primary/10">
         <CardHeader className="space-y-1 text-center pb-8">
-          <CardTitle className="text-2xl font-bold tracking-tight">Start learning today</CardTitle>
-          <CardDescription className="text-base">Join 1000+ learners mastering skills with AI</CardDescription>
+          <CardTitle className="text-2xl font-bold tracking-tight">Start your learning journey</CardTitle>
+          <CardDescription className="text-base">Tell us about yourself to personalize your experience</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -99,73 +70,21 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="name"
-                    placeholder="John Doe"
-                    className="pl-10 h-11"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value)
-                      if (error) clearError()
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="name@example.com"
-                    className="pl-10 h-11"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                      if (error) clearError()
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="name">Full Name</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
+                  id="name"
+                  placeholder="John Doe"
                   className="pl-10 h-11"
-                  value={password}
+                  value={name}
                   onChange={(e) => {
-                    setPassword(e.target.value)
-                    setPasswordError(validatePassword(e.target.value))
+                    setName(e.target.value)
                     if (error) clearError()
                   }}
                   required
                 />
-              </div>
-              {passwordError && (
-                <p className="text-xs text-destructive mt-1">{passwordError}</p>
-              )}
-              <div className="text-xs text-muted-foreground space-y-1 mt-2">
-                <p>Password must contain:</p>
-                <ul className="list-disc list-inside space-y-0.5 ml-2">
-                  <li className={password.length >= 8 ? "text-green-600" : ""}>At least 8 characters</li>
-                  <li className={/[A-Z]/.test(password) ? "text-green-600" : ""}>One uppercase letter</li>
-                  <li className={/[a-z]/.test(password) ? "text-green-600" : ""}>One lowercase letter</li>
-                  <li className={/[0-9]/.test(password) ? "text-green-600" : ""}>One number</li>
-                </ul>
               </div>
             </div>
 
@@ -238,10 +157,7 @@ export default function RegisterPage() {
         </CardContent>
         <CardFooter className="flex flex-col space-y-4 text-center pb-8">
           <div className="text-sm text-muted-foreground font-medium">
-            Already have an account?{" "}
-            <Link href="/login" className="text-primary hover:underline font-bold">
-              Sign in
-            </Link>
+            Customize your preferences anytime in settings
           </div>
         </CardFooter>
       </Card>

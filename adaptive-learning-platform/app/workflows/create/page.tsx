@@ -21,7 +21,6 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { ProtectedRoute } from '@/components/auth/protected-route'
 import {
   Dialog,
   DialogContent,
@@ -30,6 +29,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { workflowsApi } from '@/lib/api'
+import { useAuthStore } from '@/lib/stores/auth-store'
 import ReactMarkdown from 'react-markdown'
 
 const initialNodes: Node<WorkflowNodeData>[] = [
@@ -43,6 +43,7 @@ const initialNodes: Node<WorkflowNodeData>[] = [
 
 export default function CreateWorkflowPage() {
   const router = useRouter()
+  const { user } = useAuthStore()
   const [workflowName, setWorkflowName] = useState('My Learning Path')
   const [userIntent, setUserIntent] = useState('')
 
@@ -59,13 +60,22 @@ export default function CreateWorkflowPage() {
     toast.success('Welcome back!')
   }, [])
 
-  const handleAIMessage = useCallback(async (message: string) => {
+  coif (!user?.id) {
+      toast.error('Please register first to create workflows')
+      router.push('/register')
+      return
+    }
+
     setIsProcessing(true)
     setUserIntent(message)
 
     try {
       // Call the backend AI to generate workflow
       toast.info('AI is generating your learning path...')
+      const response = await workflowsApi.generate({ 
+        user_id: user.id,
+        user_intent: message 
+     
       const response = await workflowsApi.generate({ user_intent: message })
 
       console.log('Workflow generation response:', response)
@@ -212,8 +222,17 @@ export default function CreateWorkflowPage() {
     setIsProcessing(true)
 
     try {
+      if (!user?.id) {
+        toast.error('Please register first to create workflows')
+        router.push('/register')
+        return
+      }
+
       toast.info('AI is generating your learning workflow...')
-      const response = await workflowsApi.generate({ user_intent: userIntent || workflowName })
+      const response = await workflowsApi.generate({ 
+        user_id: user.id,
+        user_intent: userIntent || workflowName 
+      })
 
       console.log('Workflow generation response:', response)
 
@@ -294,7 +313,7 @@ export default function CreateWorkflowPage() {
   }
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex flex-col h-screen bg-background">
         {/* Header */}
         <header className="border-b bg-card px-4 py-3 flex items-center justify-between shrink-0">
@@ -418,6 +437,6 @@ export default function CreateWorkflowPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </ProtectedRoute>
+    
   )
 }

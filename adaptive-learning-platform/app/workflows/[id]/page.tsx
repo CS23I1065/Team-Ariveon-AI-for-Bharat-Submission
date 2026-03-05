@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/accordion"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { workflowsApi, progressApi } from "@/lib/api"
 import { toast } from "sonner"
 import { useSearchParams, useRouter } from "next/navigation"
@@ -183,17 +182,17 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex h-screen items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
   if (error || !workflow) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex h-screen items-center justify-center flex-col gap-4">
           <AlertCircle className="h-12 w-12 text-destructive" />
           <p className="text-lg font-semibold">{error || 'Workflow not found'}</p>
@@ -204,7 +203,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
             </Link>
           </Button>
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
@@ -263,7 +262,7 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
   })
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex flex-col min-h-screen">
         <header className="border-b bg-card px-8 py-4 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-4">
@@ -560,6 +559,6 @@ export default function WorkflowDetailsPage({ params }: { params: Promise<{ id: 
           total={recentTotal}
         />
       </div>
-    </ProtectedRoute>
+    
   )
 }

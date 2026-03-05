@@ -9,7 +9,6 @@ import { getPercentageColor } from "@/lib/percentage-colors"
 import { Plus, Brain, ArrowRight, Loader2, Trash2, Clock, Target, TrendingUp, BookOpen, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { Badge } from "@/components/ui/badge"
 import { workflowsApi, progressApi } from "@/lib/api"
 import { toast } from "sonner"
@@ -69,19 +68,19 @@ export default function WorkflowsPage() {
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex min-h-screen bg-background">
           <DashboardSidebar />
           <main className="flex-1 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </main>
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
@@ -276,6 +275,6 @@ export default function WorkflowsPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
+    
   )
 }

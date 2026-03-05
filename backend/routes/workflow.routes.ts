@@ -3,8 +3,7 @@
  * Endpoints for workflow management
  */
 
-import express, { Response } from 'express';
-import { authMiddleware, AuthRequest } from '../middleware/auth.middleware';
+import express, { Request, Response } from 'express';
 import { asyncHandler, AppError } from '../middleware/error.middleware';
 import { validate, createWorkflowSchema, updateWorkflowSchema, idParamSchema, paginationSchema, workflowNodeParamsSchema } from '../middleware/validation.middleware';
 import { WorkflowManager } from '../lib/workflow/workflow-manager';
@@ -40,9 +39,6 @@ function getNodeDescription(nodeType: string, generation: any): string {
   return descriptions[nodeType] || '';
 }
 
-// All workflow routes require authentication
-router.use(authMiddleware);
-
 /**
  * Generate workflow using Tool Orchestrator LLM
  * POST /api/workflows/generate
@@ -50,17 +46,16 @@ router.use(authMiddleware);
 router.post(
   '/generate',
   validate(createWorkflowSchema),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
-    if (!userId) {
-      throw new AppError('User not authenticated', 401);
+  asyncHandler(async (req: Request, res: Response) => {
+    const { user_id, user_intent, learning_goal } = req.body;
+    
+    if (!user_id) {
+      throw new AppError('User ID is required', 400);
     }
-
-    const { user_intent, learning_goal } = req.body;
 
     // Generate workflow using LLM
     const { workflowId, generation } = await toolOrchestrator.generateWorkflow(
-      userId,
+      user_id,
       user_intent
     );
 
@@ -68,7 +63,7 @@ router.post(
     const workflow = await WorkflowManager.getWorkflowById(workflowId);
     const workflowNodes = await WorkflowManager.getWorkflowNodes(workflowId);
 
-    logWorkflow('generated', workflowId, userId);
+    logWorkflow('generated', workflowId, user_id);
 
     // Return workflow with detailed node information for visualization
     res.status(201).json({
@@ -104,7 +99,7 @@ router.post(
  */
 router.get(
   '/templates',
-  asyncHandler(async (req: AuthRequest, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const templates = listTemplates();
 
     res.json({
@@ -120,10 +115,10 @@ router.get(
 router.post(
   '/',
   validate(createWorkflowSchema),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const { user_intent, learning_goal, difficulty_level } = req.body;
@@ -151,10 +146,10 @@ router.post(
 router.get(
   '/',
   validate(paginationSchema, 'query'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const { page = 1, limit = 20 } = req.query;
@@ -183,10 +178,10 @@ router.get(
  */
 router.get(
   '/summaries',
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const summaries = await WorkflowManager.getWorkflowSummaries(userId);
@@ -204,12 +199,12 @@ router.get(
 router.get(
   '/:id',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     const workflow = await WorkflowManager.getWorkflowById(id);
@@ -232,12 +227,12 @@ router.get(
 router.get(
   '/:id/progress',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -261,12 +256,12 @@ router.get(
 router.get(
   '/:id/nodes',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -291,12 +286,12 @@ router.put(
   '/:id',
   validate(idParamSchema, 'params'),
   validate(updateWorkflowSchema),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -323,12 +318,12 @@ router.put(
 router.delete(
   '/:id',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -354,13 +349,13 @@ router.delete(
 router.put(
   '/:id/nodes/:nodeId',
   validate(workflowNodeParamsSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id, nodeId } = req.params;
     const { config } = req.body;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -390,12 +385,12 @@ router.put(
 router.post(
   '/:id/start',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -422,12 +417,12 @@ router.post(
 router.post(
   '/:id/nodes/:nodeId/execute',
   validate(workflowNodeParamsSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id, nodeId } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -452,12 +447,12 @@ router.post(
 router.post(
   '/:id/next',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership
@@ -482,12 +477,12 @@ router.post(
 router.get(
   '/:id/status',
   validate(idParamSchema, 'params'),
-  asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userId = req.user?.userId;
+  asyncHandler(async (req: Request, res: Response) => {
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
     if (!userId) {
-      throw new AppError('User not authenticated', 401);
+      throw new AppError('User ID is required', 400);
     }
 
     // Verify ownership

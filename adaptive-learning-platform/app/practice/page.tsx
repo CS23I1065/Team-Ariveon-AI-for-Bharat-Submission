@@ -9,7 +9,6 @@ import { PrototypeDisclaimerDialog } from "@/components/ui/prototype-disclaimer-
 import { CheckSquare, Play, Trophy, Target, ArrowRight, Loader2, Brain, Zap, Award, TrendingUp, BarChart2 } from "lucide-react"
 import Link from "next/link"
 import { DashboardSidebar } from "@/components/dashboard/sidebar"
-import { ProtectedRoute } from "@/components/auth/protected-route"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -37,19 +36,19 @@ export default function PracticePage() {
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
+      
         <div className="flex min-h-screen bg-background">
           <DashboardSidebar />
           <main className="flex-1 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </main>
         </div>
-      </ProtectedRoute>
+      
     )
   }
 
   return (
-    <ProtectedRoute>
+    
       <div className="flex min-h-screen bg-background">
         <DashboardSidebar />
         <main className="flex-1 overflow-auto">
@@ -239,6 +238,6 @@ export default function PracticePage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
+    
   )
 }

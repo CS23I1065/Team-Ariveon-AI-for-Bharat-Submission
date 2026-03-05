@@ -22,9 +22,6 @@ export default function LandingPage() {
             How it works
           </Link>
           <div className="flex items-center gap-3 ml-4">
-            <Button variant="ghost" asChild>
-              <Link href="/login">Login</Link>
-            </Button>
             <Button className="gradient-primary" asChild>
               <Link href="/register">Get Started</Link>
             </Button>
@@ -51,9 +48,6 @@ export default function LandingPage() {
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
                 <Button size="lg" className="gradient-primary h-12 px-8 text-base shadow-lg shadow-primary/25" asChild>
                   <Link href="/register">Get Started Free</Link>
-                </Button>
-                <Button size="lg" variant="outline" className="h-12 px-8 text-base bg-transparent" asChild>
-                  <Link href="#demo">Watch Demo</Link>
                 </Button>
               </div>
             </div>
