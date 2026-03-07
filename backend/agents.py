@@ -14,20 +14,25 @@ LLM backend: AWS Bedrock  –  meta.llama3-70b-instruct-v1:0  (us-east-1)
 """
 
 import json
+import os
 import re
 import subprocess
 import textwrap
 from typing import Any
 
 import boto3
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+
+# Load environment variables
+load_dotenv()
 
 # ---------------------------------------------------------------------------
 # AWS Bedrock client  (mirrors: aws bedrock-runtime converse ...)
 # ---------------------------------------------------------------------------
 MODEL_ID = "meta.llama3-70b-instruct-v1:0"
-REGION    = "us-east-1"
+REGION    = os.getenv("AWS_DEFAULT_REGION", "us-east-1")
 
 bedrock = boto3.client("bedrock-runtime", region_name=REGION)
 
