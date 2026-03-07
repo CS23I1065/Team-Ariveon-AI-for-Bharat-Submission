@@ -68,18 +68,14 @@ export class ToolOrchestrator {
     try {
       logger.info('Generating workflow', { userId, userIntent });
 
-      // Get user profile
+      // Get user profile (optional - use defaults if not found)
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any;
 
-      if (!user) {
-        throw new Error('User not found');
-      }
-
-      const prefs = learningPreferences || (user.learning_preferences ? JSON.parse(user.learning_preferences) : {});
+      const prefs = learningPreferences || (user?.learning_preferences ? JSON.parse(user.learning_preferences) : {});
 
       // Generate workflow using LLM
       const generation = await this.analyzeIntent(userIntent, {
-        name: user.name,
+        name: user?.name || 'Learner',
         learning_style: prefs.learning_style,
         pace: prefs.pace,
         preferred_difficulty: prefs.preferred_difficulty,
