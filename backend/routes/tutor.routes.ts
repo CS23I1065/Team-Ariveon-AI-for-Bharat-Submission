@@ -22,11 +22,6 @@ const router = express.Router();
 router.post(
   '/session',
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
     const {
       workflow_id,
       subtopic_id,
@@ -35,34 +30,52 @@ router.post(
       mistake_context,
     } = req.body;
 
-    // Validate workflow ownership
+    // Extract user_id from workflow or subtopic
+    let userId: string;
+    
     if (workflow_id) {
       const workflow = db
         .prepare('SELECT user_id FROM workflows WHERE id = ?')
         .get(workflow_id) as any;
 
-      if (!workflow || workflow.user_id !== userId) {
-        throw new AppError('Unauthorized access to workflow', 403);
+      if (!workflow) {
+        throw new AppError('Workflow not found', 404);
       }
+      userId = workflow.user_id;
+    } else if (subtopic_id) {
+      const subtopic = db
+        .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+        .get(subtopic_id) as any;
+
+      if (!subtopic) {
+        throw new AppError('Subtopic not found', 404);
+      }
+
+      const workflow = db
+        .prepare('SELECT user_id FROM workflows WHERE id = ?')
+        .get(subtopic.workflow_id) as any;
+
+      if (!workflow) {
+        throw new AppError('Workflow not found', 404);
+      }
+      userId = workflow.user_id;
+    } else {
+      throw new AppError('Either workflow_id or subtopic_id is required', 400);
     }
 
-    // Get user info for profile
+    // Get user info for profile (optional - use defaults if not found)
     const user = db
       .prepare('SELECT name, learning_preferences FROM users WHERE id = ?')
       .get(userId) as any;
 
-    if (!user) {
-      throw new AppError('User not found', 404);
-    }
-
-    const learningPrefs = user.learning_preferences
+    const learningPrefs = user?.learning_preferences
       ? JSON.parse(user.learning_preferences)
       : {};
 
     // Generate tutor prompt using n8n
     const promptResult = await n8nClient.generateTutorPrompt({
       user_profile: user_profile || {
-        name: user.name,
+        name: user?.name || 'Learner',
         level: learningPrefs.preferred_difficulty || 'intermediate',
         learning_style: learningPrefs.learning_style === 'visual' ? 'guided' : 'direct',
         urgency: 'medium',
