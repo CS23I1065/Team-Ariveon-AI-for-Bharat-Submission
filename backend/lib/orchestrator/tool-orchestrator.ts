@@ -125,7 +125,7 @@ export class ToolOrchestrator {
             await WorkflowExecutor.executeNode(workflow.id, roadmapNodeId, {
               topic: generation.topic,
               level: generation.difficultyLevel,
-              duration: Math.ceil(generation.estimatedDays / 7), // Convert days to weeks
+              duration: Math.ceil(generation.estimatedDays), // Convert days to weeks
             });
             logger.info('Roadmap node executed, subtopics generated', { workflowId: workflow.id });
           }
