@@ -64,8 +64,17 @@ export function runAllMigrations(): void {
 
 // Run if executed directly
 if (require.main === module) {
-  console.log('🔄 Running database migrations...\n');
-  runAllMigrations();
-  console.log('\n✅ Migrations complete!');
+  const specificMigration = process.argv[2];
+  
+  if (specificMigration) {
+    console.log(`🔄 Running specific migration: ${specificMigration}\n`);
+    runMigration(specificMigration);
+    console.log('\n✅ Migration complete!');
+  } else {
+    console.log('🔄 Running database migrations...\n');
+    runAllMigrations();
+    console.log('\n✅ Migrations complete!');
+  }
+  
   process.exit(0);
 }
