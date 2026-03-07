@@ -8,6 +8,7 @@ import { z } from 'zod';
 import logger from '../../utils/logger';
 import { UserWithParsed, LearningPreferences } from '../../types/user.types';
 import { WorkflowManager } from '../workflow/workflow-manager';
+import { WorkflowExecutor } from '../workflow/workflow-executor';
 import { db } from '../../database/db';
 
 // Workflow generation schema
@@ -109,6 +110,30 @@ export class ToolOrchestrator {
           generated_at: new Date().toISOString(),
         },
       });
+
+      // Execute roadmap node to generate subtopics
+      const roadmapNode = generation.nodes.find(n => n.type === 'roadmap');
+      if (roadmapNode) {
+        try {
+          logger.info('Executing roadmap node to generate subtopics', { workflowId: workflow.id });
+          
+          // Get the roadmap node from database
+          const nodes = await WorkflowManager.getWorkflowNodes(workflow.id);
+          const roadmapNodeId = nodes.find(n => n.node_type === 'roadmap')?.id;
+          
+          if (roadmapNodeId) {
+            await WorkflowExecutor.executeNode(workflow.id, roadmapNodeId, {
+              topic: generation.topic,
+              level: generation.difficultyLevel,
+              duration: Math.ceil(generation.estimatedDays / 7), // Convert days to weeks
+            });
+            logger.info('Roadmap node executed, subtopics generated', { workflowId: workflow.id });
+          }
+        } catch (error: any) {
+          logger.error('Failed to execute roadmap node', { error: error.message, workflowId: workflow.id });
+          // Don't fail the entire workflow creation, just log the error
+        }
+      }
 
       logger.info('Workflow generated successfully', {
         workflowId: workflow.id,
