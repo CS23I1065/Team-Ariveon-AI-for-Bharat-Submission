@@ -82,6 +82,7 @@ export const updateProfileSchema = z.object({
 
 // Workflow schemas
 export const createWorkflowSchema = z.object({
+  user_id: z.string().min(1, 'User ID is required'),
   user_intent: z.string().min(5, 'User intent must be at least 5 characters'),
   learning_goal: z.string().optional(),
   difficulty_level: z
