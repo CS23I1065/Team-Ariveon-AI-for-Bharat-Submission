@@ -1,15 +1,14 @@
 import express, { Application } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { initializeDatabase, isDatabaseInitialized } from './database/init';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware';
-import authRoutes from './routes/auth.routes';
 import workflowRoutes from './routes/workflow.routes';
 import tutorRoutes from './routes/tutor.routes';
 import practiceRoutes from './routes/practice.routes';
 import progressRoutes from './routes/progress.routes';
 import remediationRoutes from './routes/remediation.routes';
 import logger from './utils/logger';
+import { simpleStorage } from './lib/simple-storage';
 
 // Load environment variables
 dotenv.config();
@@ -46,18 +45,21 @@ app.use((req, res, next) => {
  * Health check endpoint
  */
 app.get('/health', (req, res) => {
+  const stats = simpleStorage.getStats();
   res.json({
     status: 'ok',
+    mode: 'prototype',
+    note: 'No database - using in-memory storage',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV || 'development'
+    environment: process.env.NODE_ENV || 'development',
+    storage: stats,
   });
 });
 
 /**
  * API Routes
  */
-app.use('/api/auth', authRoutes);
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/tutor', tutorRoutes);
 app.use('/api/practice', practiceRoutes);
@@ -69,14 +71,15 @@ app.use('/api/remediation', remediationRoutes);
  */
 app.get('/', (req, res) => {
   res.json({
-    name: 'MIC MVP Backend API',
+    name: 'MIC MVP Backend API - Prototype Mode',
     version: '1.0.0',
     description: 'AI-Driven Adaptive Learning Platform - Microsoft Imagine Cup',
+    mode: 'prototype',
+    note: 'No authentication or database required. Data resets on server restart.',
+    demoUserId: 'demo-user',
+    demoUserId: 'demo-user',
     endpoints: {
       health: '/health',
-      auth: {
-        register: 'POST /api/auth/register'
-      },
       workflows: {
         generate: 'POST /api/workflows/generate',
         templates: 'GET /api/workflows/templates',
@@ -137,28 +140,25 @@ app.use(errorMiddleware);
  */
 async function startServer() {
   try {
-    // Initialize database if not already initialized
-    if (!isDatabaseInitialized()) {
-      logger.info('Database not initialized. Initializing...');
-      await initializeDatabase();
-      logger.info('Database initialized successfully');
-    } else {
-      logger.info('Database already initialized');
-    }
+    // No database initialization needed - using in-memory storage
+    logger.info('Starting prototype server with in-memory storage');
 
     // Start server
     app.listen(PORT, () => {
       console.log('\n' + '='.repeat(50));
-      console.log('🚀 MIC MVP Backend Server Started');
+      console.log('🚀 MIC MVP Backend Server Started - PROTOTYPE MODE');
       console.log('='.repeat(50));
       console.log(`📍 Server: http://localhost:${PORT}`);
       console.log(`🏥 Health: http://localhost:${PORT}/health`);
-      console.log(`🔐 Auth: http://localhost:${PORT}/api/auth`);
       console.log(`📊 Workflows: http://localhost:${PORT}/api/workflows`);
+      console.log(`🤖 Tutor: http://localhost:${PORT}/api/tutor`);
+      console.log(`✏️  Practice: http://localhost:${PORT}/api/practice`);
       console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`📝 Mode: Prototype (No Auth, In-Memory Storage)`);
+      console.log(`👤 Demo User ID: demo-user`);
       console.log('='.repeat(50) + '\n');
       
-      logger.info('Server started successfully', { port: PORT, env: process.env.NODE_ENV || 'development' });
+      logger.info('Server started successfully', { port: PORT, env: process.env.NODE_ENV || 'development', mode: 'prototype' });
     });
   } catch (error) {
     logger.error('Failed to start server', { error });

@@ -32,61 +32,27 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    // Check for existing session on mount
-    const checkSession = async () => {
-      try {
-        const storedUser = localStorage.getItem('user')
-        if (storedUser) {
-          setUser(JSON.parse(storedUser))
-        }
-      } catch (error) {
-        console.error('Failed to restore session:', error)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-    checkSession()
-  }, [])
+  // Prototype mode: Always use demo user, no authentication required
+  const [user] = useState<User>({
+    id: 'demo-user',
+    email: 'demo@example.com',
+    name: 'Demo User',
+  })
+  const [isLoading] = useState(false)
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true)
-    try {
-      // TODO: Replace with actual API call
-      const mockUser: User = {
-        id: '1',
-        email,
-        name: email.split('@')[0],
-      }
-      setUser(mockUser)
-      localStorage.setItem('user', JSON.stringify(mockUser))
-    } finally {
-      setIsLoading(false)
-    }
+    // No-op in prototype mode
+    console.log('Prototype mode: Login bypassed')
   }
 
   const logout = () => {
-    setUser(null)
-    localStorage.removeItem('user')
+    // No-op in prototype mode
+    console.log('Prototype mode: Logout bypassed')
   }
 
   const register = async (email: string, password: string, name: string) => {
-    setIsLoading(true)
-    try {
-      // TODO: Replace with actual API call
-      const mockUser: User = {
-        id: '1',
-        email,
-        name,
-      }
-      setUser(mockUser)
-      localStorage.setItem('user', JSON.stringify(mockUser))
-    } finally {
-      setIsLoading(false)
-    }
+    // No-op in prototype mode
+    console.log('Prototype mode: Registration bypassed')
   }
 
   return (

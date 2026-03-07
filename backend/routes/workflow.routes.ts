@@ -47,12 +47,8 @@ router.post(
   '/generate',
   validate(createWorkflowSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    const { user_id, user_intent, learning_goal } = req.body;
+    const { user_id = 'demo-user', user_intent, learning_goal } = req.body;
     
-    if (!user_id) {
-      throw new AppError('User ID is required', 400);
-    }
-
     // Generate workflow using LLM
     const { workflowId, generation } = await toolOrchestrator.generateWorkflow(
       user_id,
@@ -147,10 +143,7 @@ router.get(
   '/',
   validate(paginationSchema, 'query'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id || 'demo-user';
 
     const { page = 1, limit = 20 } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -179,10 +172,7 @@ router.get(
 router.get(
   '/summaries',
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id || 'demo-user';
 
     const summaries = await WorkflowManager.getWorkflowSummaries(userId);
 

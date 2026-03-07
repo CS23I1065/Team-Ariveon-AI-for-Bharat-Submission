@@ -7,7 +7,7 @@ import express, { Request, Response } from 'express';
 import { asyncHandler, AppError } from '../middleware/error.middleware';
 import { validate, idParamSchema } from '../middleware/validation.middleware';
 import { n8nClient } from '../lib/n8n/webhook-client';
-import { db } from '../database/db';
+import { db } from '../database/mock-db';
 import { v4 as uuidv4 } from 'uuid';
 import logger from '../utils/logger';
 import { getAgent } from '../lib/agent-setup';

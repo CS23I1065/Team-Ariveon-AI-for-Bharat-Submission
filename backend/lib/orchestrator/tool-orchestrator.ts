@@ -8,7 +8,7 @@ import { z } from 'zod';
 import logger from '../../utils/logger';
 import { UserWithParsed, LearningPreferences } from '../../types/user.types';
 import { WorkflowManager } from '../workflow/workflow-manager';
-import { db } from '../../database/db';
+import { db } from '../../database/mock-db';
 
 // Workflow generation schema
 const WorkflowGenerationSchema = z.object({
