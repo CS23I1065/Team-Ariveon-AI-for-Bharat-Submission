@@ -60,7 +60,8 @@ export default function CreateWorkflowPage() {
     toast.success('Welcome back!')
   }, [])
 
-  coif (!user?.id) {
+  const handleAIMessage = async (message: string) => {
+    if (!user?.id) {
       toast.error('Please register first to create workflows')
       router.push('/register')
       return
@@ -73,10 +74,8 @@ export default function CreateWorkflowPage() {
       // Call the backend AI to generate workflow
       toast.info('AI is generating your learning path...')
       const response = await workflowsApi.generate({ 
-        user_id: user.id,
         user_intent: message 
-     
-      const response = await workflowsApi.generate({ user_intent: message })
+      })
 
       console.log('Workflow generation response:', response)
 
@@ -160,7 +159,7 @@ export default function CreateWorkflowPage() {
     } finally {
       setIsProcessing(false)
     }
-  }, [])
+  }
 
   const handleSave = async () => {
     if (!generatedWorkflowId) {
@@ -230,7 +229,6 @@ export default function CreateWorkflowPage() {
 
       toast.info('AI is generating your learning workflow...')
       const response = await workflowsApi.generate({ 
-        user_id: user.id,
         user_intent: userIntent || workflowName 
       })
 
