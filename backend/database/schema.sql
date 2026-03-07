@@ -29,8 +29,7 @@ CREATE TABLE IF NOT EXISTS workflows (
     current_node_id TEXT, -- Current node being executed
     metadata TEXT, -- JSON field for additional metadata
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================

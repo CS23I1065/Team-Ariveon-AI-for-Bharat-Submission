@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getDb } from './db';
+import { seedDatabase } from './seed';
 
 /**
  * Initialize database with schema
@@ -35,6 +36,9 @@ export async function initializeDatabase(): Promise<void> {
     tables.forEach((table: any) => {
       console.log(`   - ${table.name}`);
     });
+
+    // Seed database with demo data
+    await seedDatabase();
 
   } catch (error) {
     console.error('❌ Database initialization failed:', error);
