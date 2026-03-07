@@ -200,19 +200,8 @@ router.get(
   '/:id',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
     const workflow = await WorkflowManager.getWorkflowById(id);
-
-    // Verify ownership
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
 
     res.json({
       workflow,
@@ -228,18 +217,9 @@ router.get(
   '/:id/progress',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
     const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
+    const userId = workflow.user_id;
 
     const progress = await WorkflowManager.getWorkflowProgress(id, userId);
 
@@ -257,19 +237,7 @@ router.get(
   '/:id/nodes',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
-    const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
-
     const nodes = await WorkflowManager.getWorkflowNodes(id);
 
     res.json({
@@ -287,18 +255,9 @@ router.put(
   validate(idParamSchema, 'params'),
   validate(updateWorkflowSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
     const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
+    const userId = workflow.user_id;
 
     const updatedWorkflow = await WorkflowManager.updateWorkflow(id, req.body);
 
@@ -319,18 +278,9 @@ router.delete(
   '/:id',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
     const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
+    const userId = workflow.user_id;
 
     await WorkflowManager.deleteWorkflow(id);
 
@@ -350,19 +300,8 @@ router.put(
   '/:id/nodes/:nodeId',
   validate(workflowNodeParamsSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id, nodeId } = req.params;
     const { config } = req.body;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
-    const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
 
     // Update node configuration
     await WorkflowManager.updateWorkflowNode(nodeId, {
@@ -386,18 +325,11 @@ router.post(
   '/:id/start',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
 
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
+    // Get workflow to extract user_id
     const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
+    const userId = workflow.user_id;
 
     const result = await WorkflowExecutor.startWorkflow(id);
 
@@ -418,18 +350,7 @@ router.post(
   '/:id/nodes/:nodeId/execute',
   validate(workflowNodeParamsSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id, nodeId } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
-    const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
 
     const result = await WorkflowExecutor.executeNode(id, nodeId);
 
@@ -448,18 +369,7 @@ router.post(
   '/:id/next',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
-    const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
 
     const result = await WorkflowExecutor.moveToNextNode(id);
 
@@ -478,18 +388,7 @@ router.get(
   '/:id/status',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
-
-    // Verify ownership
-    const workflow = await WorkflowManager.getWorkflowById(id);
-    if (workflow.user_id !== userId) {
-      throw new AppError('Unauthorized access to workflow', 403);
-    }
 
     const status = await WorkflowExecutor.getExecutionStatus(id);
 
