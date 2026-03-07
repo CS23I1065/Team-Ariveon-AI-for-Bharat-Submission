@@ -74,7 +74,8 @@ export default function CreateWorkflowPage() {
       // Call the backend AI to generate workflow
       toast.info('AI is generating your learning path...')
       const response = await workflowsApi.generate({ 
-        user_intent: message 
+        user_intent: message,
+        user_id: user.id
       })
 
       console.log('Workflow generation response:', response)
@@ -229,7 +230,8 @@ export default function CreateWorkflowPage() {
 
       toast.info('AI is generating your learning workflow...')
       const response = await workflowsApi.generate({ 
-        user_intent: userIntent || workflowName 
+        user_intent: userIntent || workflowName,
+        user_id: user.id
       })
 
       console.log('Workflow generation response:', response)

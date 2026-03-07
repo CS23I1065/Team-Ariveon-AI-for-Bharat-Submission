@@ -27,6 +27,7 @@ export interface Subtopic {
 
 export interface GenerateWorkflowRequest {
   user_intent: string
+  user_id: string
   time_commitment_hours?: number
   level?: 'beginner' | 'intermediate' | 'advanced'
 }
