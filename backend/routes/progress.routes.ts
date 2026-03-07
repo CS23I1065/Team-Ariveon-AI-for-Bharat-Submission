@@ -16,17 +16,18 @@ const router = express.Router();
  */
 router.get('/workflow/:workflow_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { workflow_id } = req.params;
 
-    // Verify workflow ownership
+    // Get workflow and extract user_id
     const workflow = db
-      .prepare('SELECT * FROM workflows WHERE id = ? AND user_id = ?')
-      .get(workflow_id, userId);
+      .prepare('SELECT * FROM workflows WHERE id = ?')
+      .get(workflow_id) as any;
 
     if (!workflow) {
       throw new AppError('Workflow not found', 404);
     }
+
+    const userId = workflow.user_id;
 
     // Get all subtopics for this workflow
     const subtopics = db
@@ -98,11 +99,29 @@ router.get('/workflow/:workflow_id', async (req: Request, res, next) => {
  */
 router.get('/subtopic/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
 
-    // Get progress record
-    const progress = db
+    // Get subtopic and workflow to extract user_id
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
+
+    // Get progress record (or create if it doesn't exist)
+    let progress = db
       .prepare(
         `SELECT p.*, s.title, s.description, s.parent_topic, s.learning_objectives, s.order_index,
                 s.estimated_duration_minutes, w.user_intent
@@ -113,18 +132,40 @@ router.get('/subtopic/:subtopic_id', async (req: Request, res, next) => {
       )
       .get(userId, subtopic_id);
 
+    // If no progress record exists, create one
     if (!progress) {
-      throw new AppError('Progress record not found', 404);
+      const { v4: uuidv4 } = require('uuid');
+      const progressId = uuidv4();
+      
+      db.prepare(
+        `INSERT INTO progress (id, user_id, workflow_id, subtopic_id, status, confidence_score, time_spent_seconds)
+         VALUES (?, ?, ?, ?, 'not_started', 0, 0)`
+      ).run(progressId, userId, subtopic.workflow_id, subtopic_id);
+
+      progress = db
+        .prepare(
+          `SELECT p.*, s.title, s.description, s.parent_topic, s.learning_objectives, s.order_index,
+                  s.estimated_duration_minutes, w.user_intent
+           FROM progress p
+           JOIN subtopics s ON p.subtopic_id = s.id
+           JOIN workflows w ON p.workflow_id = w.id
+           WHERE p.user_id = ? AND p.subtopic_id = ?`
+        )
+        .get(userId, subtopic_id);
     }
 
     // Parse JSON fields
-    const parsedProgress: any = {
+    const parsedProgress: any = progress ? {
       ...progress,
       learning_objectives: (progress as any).learning_objectives
         ? JSON.parse((progress as any).learning_objectives)
         : [],
       metadata: (progress as any).metadata ? JSON.parse((progress as any).metadata) : {},
-    };
+    } : null;
+
+    if (!parsedProgress) {
+      throw new AppError('Progress record not found', 404);
+    }
 
     // Get related data
     const tutorSessions = db
@@ -206,9 +247,27 @@ router.get('/subtopic/:subtopic_id', async (req: Request, res, next) => {
  */
 router.put('/subtopic/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
     const { status, confidence_score, time_spent_seconds } = req.body;
+
+    // Get user_id from subtopic -> workflow
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     // Get existing progress
     const existing = db
@@ -281,7 +340,7 @@ router.put('/subtopic/:subtopic_id', async (req: Request, res, next) => {
  */
 router.get('/summary', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
+    const userId = (req.query.user_id as string) || (req.body.user_id as string) || 'demo-user';
 
     // Get all workflows
     const workflows = db
