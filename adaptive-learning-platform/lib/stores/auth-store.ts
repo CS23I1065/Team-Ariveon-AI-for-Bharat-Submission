@@ -39,21 +39,17 @@ export const useAuthStore = create<AuthState>()(
       register: async (data) => {
         set({ isLoading: true, error: null })
         try {
-          const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
-          const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
-          })
+          // PROTOTYPE MODE: No backend auth, just store user locally
+          await new Promise(resolve => setTimeout(resolve, 500)) // Simulate network delay
           
-          if (!response.ok) {
-            const errorData = await response.json()
-            throw new Error(errorData.error || 'Registration failed')
+          const demoUser: User = {
+            id: 'demo-user',
+            name: data.name,
+            learning_preferences: data.learning_preferences
           }
           
-          const result = await response.json()
           set({ 
-            user: result.user,
+            user: demoUser,
             isLoading: false,
             error: null
           })
