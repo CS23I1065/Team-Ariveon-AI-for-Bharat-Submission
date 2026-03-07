@@ -4,7 +4,7 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '../../database/mock-db';
+import { db } from '../../database/db';
 import {
   Workflow,
   WorkflowWithParsed,

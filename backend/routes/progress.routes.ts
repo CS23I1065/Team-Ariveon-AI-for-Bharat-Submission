@@ -4,7 +4,7 @@
  */
 
 import express, { Request } from 'express';
-import { db } from '../database/mock-db';
+import { db } from '../database/db';
 import { AppError } from '../middleware/error.middleware';
 import logger from '../utils/logger';
 

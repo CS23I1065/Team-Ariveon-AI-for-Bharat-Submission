@@ -4,7 +4,7 @@
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '../../database/mock-db';
+import { db } from '../../database/db';
 import { WorkflowManager } from './workflow-manager';
 import { n8nClient } from '../n8n/webhook-client';
 import logger from '../../utils/logger';
