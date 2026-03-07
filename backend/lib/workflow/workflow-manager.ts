@@ -335,6 +335,7 @@ export class WorkflowManager {
     nodeId: string,
     update: {
       status?: string;
+      input_data?: Record<string, any>;
       output_data?: Record<string, any>;
       error_message?: string;
       started_at?: string;
@@ -349,6 +350,11 @@ export class WorkflowManager {
       if (update.status) {
         updates.push('status = ?');
         params.push(update.status);
+      }
+
+      if (update.input_data) {
+        updates.push('input_data = ?');
+        params.push(JSON.stringify(update.input_data));
       }
 
       if (update.output_data) {

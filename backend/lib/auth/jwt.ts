@@ -25,8 +25,8 @@ if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {
  */
 export function generateToken(payload: { userId: string; email: string }): string {
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN
-  });
+    expiresIn: JWT_EXPIRES_IN as string
+  } as jwt.SignOptions);
 }
 
 /**
