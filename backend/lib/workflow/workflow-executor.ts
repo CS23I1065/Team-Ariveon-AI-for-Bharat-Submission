@@ -229,40 +229,76 @@ export class WorkflowExecutor {
     });
 
     // Store subtopics in database
+    logger.info('Storing subtopics in database', { totalWeeks: roadmap.roadmap.length });
+    
     for (let i = 0; i < roadmap.roadmap.length; i++) {
       const week = roadmap.roadmap[i];
       const subtopicId = uuidv4();
 
-      db.prepare(`
-        INSERT INTO subtopics (id, workflow_id, title, description, order_index, parent_topic, learning_objectives, estimated_duration_minutes, metadata)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        subtopicId,
-        workflowId,
-        week.title,
-        week.concepts.join(', '),
-        i + 1,
-        topic,
-        JSON.stringify(week.outcomes),
-        60 * 7, // 7 hours per week
-        JSON.stringify({
-          week: week.week,
-          difficulty: week.difficulty,
-          concepts: week.concepts,
-        })
-      );
+      try {
+        // Validate required fields
+        if (!week.title || !week.concepts || !week.outcomes) {
+          logger.error('Invalid week data, skipping', { 
+            weekIndex: i, 
+            week: week.week,
+            hasTitle: !!week.title,
+            hasConcepts: !!week.concepts,
+            hasOutcomes: !!week.outcomes
+          });
+          continue;
+        }
+
+        db.prepare(`
+          INSERT INTO subtopics (id, workflow_id, title, description, order_index, parent_topic, learning_objectives, estimated_duration_minutes, metadata)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          subtopicId,
+          workflowId,
+          week.title,
+          Array.isArray(week.concepts) ? week.concepts.join(', ') : String(week.concepts),
+          i + 1,
+          topic,
+          JSON.stringify(week.outcomes),
+          60 * 7, // 7 hours per week
+          JSON.stringify({
+            week: week.week,
+            difficulty: week.difficulty,
+            concepts: week.concepts,
+          })
+        );
+
+        logger.info('Subtopic stored successfully', { weekIndex: i, title: week.title });
+      } catch (error: any) {
+        logger.error('Failed to store subtopic', {
+          error: error.message,
+          weekIndex: i,
+          week: week,
+        });
+        // Continue to try storing remaining weeks
+        continue;
+      }
 
       // Initialize progress for this subtopic
-      const user = db
-        .prepare('SELECT user_id FROM workflows WHERE id = ?')
-        .get(workflowId) as any;
+      try {
+        const user = db
+          .prepare('SELECT user_id FROM workflows WHERE id = ?')
+          .get(workflowId) as any;
 
-      if (user) {
-        const progressId = uuidv4();
-        db.prepare(`
-          INSERT INTO progress (id, user_id, workflow_id, subtopic_id, status, confidence_score, time_spent_seconds)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(progressId, user.user_id, workflowId, subtopicId, 'not_started', 0, 0);
+        if (user) {
+          const progressId = uuidv4();
+          db.prepare(`
+            INSERT INTO progress (id, user_id, workflow_id, subtopic_id, status, confidence_score, time_spent_seconds)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `).run(progressId, user.user_id, workflowId, subtopicId, 'not_started', 0, 0);
+          
+          logger.info('Progress record created', { subtopicId, weekIndex: i });
+        }
+      } catch (error: any) {
+        logger.error('Failed to create progress record', {
+          error: error.message,
+          subtopicId,
+          weekIndex: i,
+        });
       }
     }
 

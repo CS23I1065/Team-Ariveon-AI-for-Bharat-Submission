@@ -75,7 +75,6 @@ app.get('/', (req, res) => {
     mode: 'prototype',
     note: 'No authentication required. Database enabled. User ID defaults to demo-user.',
     demoUserId: 'demo-user',
-    demoUserId: 'demo-user',
     endpoints: {
       health: '/health',
       workflows: {

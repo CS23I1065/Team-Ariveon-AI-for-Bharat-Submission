@@ -122,11 +122,17 @@ export class ToolOrchestrator {
           const roadmapNodeId = nodes.find(n => n.node_type === 'roadmap')?.id;
           
           if (roadmapNodeId) {
-            await WorkflowExecutor.executeNode(workflow.id, roadmapNodeId, {
-              topic: generation.topic,
-              level: generation.difficultyLevel,
-              duration: Math.ceil(generation.estimatedDays), // Convert days to weeks
+            // Update node with input data
+            await WorkflowManager.updateWorkflowNode(roadmapNodeId, {
+              input_data: {
+                topic: generation.topic,
+                level: generation.difficultyLevel,
+                duration: Math.ceil(generation.estimatedDays / 7), // Convert days to weeks (divide by 7)
+              },
             });
+            
+            // Execute the node
+            await WorkflowExecutor.executeNode(workflow.id, roadmapNodeId);
             logger.info('Roadmap node executed, subtopics generated', { workflowId: workflow.id });
           }
         } catch (error: any) {
