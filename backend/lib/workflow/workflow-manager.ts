@@ -51,8 +51,8 @@ export class WorkflowManager {
 
       return this.getWorkflowById(workflowId);
     } catch (error: any) {
-      logger.error('Failed to create workflow', { error: error.message, userId: user_id });
-      throw new AppError('Failed to create workflow', 500);
+      logger.error('Failed to create workflow', { error: error.message, stack: error.stack, userId: user_id });
+      throw new AppError(`Failed to create workflow: ${error.message}`, 500);
     }
   }
 
