@@ -164,7 +164,30 @@ async def gen_found(request: Request):
     messages = [{"role": "user", "content": user_content}]
 
     raw = call_llm(messages, system_prompt=system_prompt, max_tokens=2048, temperature=0.8)
+    
+    # DEBUG: Show LLM raw output
+    print("\n" + "="*70)
+    print("🤖 BEDROCK LLM RAW OUTPUT (Roadmap Generator)")
+    print("="*70)
+    print(f"Topic: {topic}")
+    print(f"Level: {level}")
+    print(f"Duration: {duration} weeks")
+    print("-"*70)
+    print(raw)
+    print("="*70 + "\n")
+    
     parsed = parse_json_response(raw)
+    
+    # DEBUG: Show parsed roadmap
+    print("\n" + "="*70)
+    print("📊 PARSED ROADMAP OUTPUT")
+    print("="*70)
+    print(f"Number of weeks generated: {len(parsed.get('roadmap', []))}")
+    for i, week in enumerate(parsed.get('roadmap', [])[:3], 1):  # Show first 3 weeks
+        print(f"Week {i}: {week.get('title', 'N/A')}")
+    if len(parsed.get('roadmap', [])) > 3:
+        print(f"... and {len(parsed['roadmap']) - 3} more weeks")
+    print("="*70 + "\n")
 
     if not isinstance(parsed.get("roadmap"), list):
         raise HTTPException(status_code=500, detail="roadmap must be an array")
