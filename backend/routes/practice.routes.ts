@@ -19,13 +19,23 @@ const router = express.Router();
  */
 router.post('/generate', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { workflow_id, topic, covered_units, test_mode, num_questions, learning_depth } = req.body;
 
     // Validate required fields
     if (!workflow_id || !topic || !covered_units || !test_mode) {
       throw new AppError('Missing required fields', 400);
     }
+
+    // Extract user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+    
+    const userId = workflow.user_id;
 
     logger.info('Generating practice questions', {
       userId,
@@ -67,7 +77,6 @@ router.post('/generate', async (req: Request, res, next) => {
  */
 router.post('/submit', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const {
       workflow_id,
       subtopic_id,
@@ -84,6 +93,17 @@ router.post('/submit', async (req: Request, res, next) => {
     if (questions.length !== answers.length) {
       throw new AppError('Questions and answers length mismatch', 400);
     }
+
+    // Extract user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+    
+    const userId = workflow.user_id;
 
     logger.info('Submitting practice answers', {
       userId,
@@ -338,8 +358,27 @@ router.post('/submit', async (req: Request, res, next) => {
  */
 router.get('/attempts/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     const attempts = db
       .prepare(
@@ -371,8 +410,27 @@ router.get('/attempts/:subtopic_id', async (req: Request, res, next) => {
  */
 router.get('/evaluations/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     const evaluations = db
       .prepare(
@@ -405,8 +463,27 @@ router.get('/evaluations/:subtopic_id', async (req: Request, res, next) => {
  */
 router.get('/mistakes/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     const analyses = db
       .prepare(

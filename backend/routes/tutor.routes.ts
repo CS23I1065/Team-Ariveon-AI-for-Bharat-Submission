@@ -234,12 +234,7 @@ router.get(
   '/session/:id',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
 
     const session = db
       .prepare('SELECT * FROM tutor_sessions WHERE id = ?')
@@ -247,10 +242,6 @@ router.get(
 
     if (!session) {
       throw new AppError('Session not found', 404);
-    }
-
-    if (session.user_id !== userId) {
-      throw new AppError('Unauthorized access to session', 403);
     }
 
     const sessionData = session.session_data
@@ -425,11 +416,8 @@ router.post(
 router.get(
   '/sessions',
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
+    // Default to demo-user since authentication is removed
+    const userId = req.body.user_id || req.query.user_id || req.params.user_id || 'demo-user';
 
     const limit = parseInt(req.query.limit as string) || 20;
     const offset = parseInt(req.query.offset as string) || 0;

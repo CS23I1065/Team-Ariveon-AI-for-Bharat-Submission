@@ -17,8 +17,27 @@ const router = express.Router();
  */
 router.post('/check-readiness/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     const readiness = await RemediationWorkflowManager.checkRemediationReadiness(
       userId,
@@ -46,8 +65,27 @@ router.post('/check-readiness/:subtopic_id', async (req: Request, res, next) => 
  */
 router.post('/retry-practice/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     // Check if ready
     const readiness = await RemediationWorkflowManager.checkRemediationReadiness(
@@ -95,8 +133,27 @@ router.post('/retry-practice/:subtopic_id', async (req: Request, res, next) => {
  */
 router.get('/history/:subtopic_id', async (req: Request, res, next) => {
   try {
-    const userId = req.body.user_id || req.query.user_id;
     const { subtopic_id } = req.params;
+
+    // Get workflow_id from subtopic
+    const subtopic = db
+      .prepare('SELECT workflow_id FROM subtopics WHERE id = ?')
+      .get(subtopic_id) as any;
+
+    if (!subtopic) {
+      throw new AppError('Subtopic not found', 404);
+    }
+
+    // Get user_id from workflow
+    const workflow = db
+      .prepare('SELECT user_id FROM workflows WHERE id = ?')
+      .get(subtopic.workflow_id) as any;
+
+    if (!workflow) {
+      throw new AppError('Workflow not found', 404);
+    }
+
+    const userId = workflow.user_id;
 
     // Get all mistake analyses
     const mistakeAnalyses = db
