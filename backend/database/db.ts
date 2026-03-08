@@ -26,13 +26,13 @@ class DatabaseConnection {
       // Create database connection
       DatabaseConnection.instance = new Database(DatabaseConnection.dbPath);
       
-      // Enable foreign keys
-      DatabaseConnection.instance.pragma('foreign_keys = ON');
+      // Disable foreign keys (not using FK constraints for MVP)
+      DatabaseConnection.instance.pragma('foreign_keys = OFF');
       
       // Enable WAL mode for better concurrency
       DatabaseConnection.instance.pragma('journal_mode = WAL');
       
-      console.log(`✅ Database connected: ${DatabaseConnection.dbPath}`);
+      console.log(`✅ Database connected (FK: OFF): ${DatabaseConnection.dbPath}`);
     }
 
     return DatabaseConnection.instance;

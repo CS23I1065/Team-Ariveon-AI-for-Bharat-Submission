@@ -49,8 +49,7 @@ CREATE TABLE IF NOT EXISTS workflow_nodes (
     error_message TEXT,
     retry_count INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -68,8 +67,7 @@ CREATE TABLE IF NOT EXISTS subtopics (
     estimated_duration_minutes INTEGER,
     metadata TEXT, -- JSON field for additional data
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -89,9 +87,6 @@ CREATE TABLE IF NOT EXISTS progress (
     metadata TEXT, -- JSON field
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
-    FOREIGN KEY (subtopic_id) REFERENCES subtopics(id) ON DELETE CASCADE,
     UNIQUE(user_id, subtopic_id)
 );
 
@@ -102,19 +97,15 @@ CREATE TABLE IF NOT EXISTS progress (
 CREATE TABLE IF NOT EXISTS tutor_sessions (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
-    workflow_id TEXT NOT NULL,
-    subtopic_id TEXT NOT NULL,
-    conversation_history TEXT, -- JSON array of messages
-    system_prompt TEXT,
+    workflow_id TEXT,
+    subtopic_id TEXT,
+    session_data TEXT, -- JSON field containing conversation_history, system_prompt, profile, etc.
     status TEXT CHECK(status IN ('active', 'paused', 'completed', 'abandoned')) DEFAULT 'active',
     understanding_level INTEGER CHECK(understanding_level >= 0 AND understanding_level <= 100),
     started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     ended_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
-    FOREIGN KEY (subtopic_id) REFERENCES subtopics(id) ON DELETE CASCADE
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -134,10 +125,7 @@ CREATE TABLE IF NOT EXISTS practice_attempts (
     feedback TEXT,
     attempt_number INTEGER DEFAULT 1,
     time_taken_seconds INTEGER,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
-    FOREIGN KEY (subtopic_id) REFERENCES subtopics(id) ON DELETE CASCADE
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -148,16 +136,14 @@ CREATE TABLE IF NOT EXISTS evaluations (
     id TEXT PRIMARY KEY,
     practice_attempt_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
+    workflow_id TEXT NOT NULL,
     subtopic_id TEXT NOT NULL,
     score INTEGER CHECK(score >= 0 AND score <= 100),
-    feedback TEXT NOT NULL,
+    feedback TEXT,
     strengths TEXT, -- JSON array
     weaknesses TEXT, -- JSON array
     suggestions TEXT, -- JSON array
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (practice_attempt_id) REFERENCES practice_attempts(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (subtopic_id) REFERENCES subtopics(id) ON DELETE CASCADE
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -166,15 +152,15 @@ CREATE TABLE IF NOT EXISTS evaluations (
 
 CREATE TABLE IF NOT EXISTS mistake_analyses (
     id TEXT PRIMARY KEY,
+    evaluation_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
+    workflow_id TEXT NOT NULL,
     subtopic_id TEXT NOT NULL,
     recurring_mistakes TEXT, -- JSON array of RecurringMistake objects
     root_causes TEXT, -- JSON array
     recommended_actions TEXT, -- JSON array of RecommendedAction objects
     confidence_adjustment INTEGER DEFAULT 0,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (subtopic_id) REFERENCES subtopics(id) ON DELETE CASCADE
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
@@ -189,10 +175,7 @@ CREATE TABLE IF NOT EXISTS node_transitions (
     transition_type TEXT CHECK(transition_type IN ('success', 'failure', 'conditional', 'skip')),
     condition_met BOOLEAN,
     metadata TEXT, -- JSON field
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
-    FOREIGN KEY (from_node_id) REFERENCES workflow_nodes(id),
-    FOREIGN KEY (to_node_id) REFERENCES workflow_nodes(id)
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ============================================
