@@ -197,14 +197,15 @@ router.post('/submit', async (req: Request, res, next) => {
     const evaluationId = uuidv4();
     db.prepare(`
       INSERT INTO evaluations (
-        id, practice_attempt_id, user_id, subtopic_id,
+        id, practice_attempt_id, user_id, workflow_id, subtopic_id,
         score, feedback, strengths, weaknesses, suggestions,
         created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     `).run(
       evaluationId,
       attemptIds[0], // Link to first attempt
       userId,
+      workflow_id,
       subtopic_id,
       evaluationResult.score,
       evaluationResult.overall_feedback || '',
@@ -266,13 +267,15 @@ router.post('/submit', async (req: Request, res, next) => {
       const analysisId = uuidv4();
       db.prepare(`
         INSERT INTO mistake_analyses (
-          id, user_id, subtopic_id,
+          id, evaluation_id, user_id, workflow_id, subtopic_id,
           recurring_mistakes, root_causes, recommended_actions,
           confidence_adjustment, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       `).run(
         analysisId,
+        evaluationId,
         userId,
+        workflow_id,
         subtopic_id,
         JSON.stringify(mistakeAnalysis.analysis || []),
         JSON.stringify([]),
