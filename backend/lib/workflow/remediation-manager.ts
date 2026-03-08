@@ -220,7 +220,7 @@ export class RemediationWorkflowManager {
     // Generate tutor prompt with remediation context
     const tutorPromptResult = await n8nClient.generateTutorPrompt({
       user_profile: {
-        name: user.name,
+        name: user?.name || 'Learner',
         level: learningPreferences.level || 'beginner',
         learning_style: 'guided', // Force guided for remediation
         urgency: 'high', // Remediation is high priority
