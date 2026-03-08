@@ -240,24 +240,28 @@ export class RemediationWorkflowManager {
     });
 
     // Create tutor session
+    const sessionData = {
+      conversation_history: [
+        {
+          role: 'system',
+          content: `REMEDIATION SESSION\n\n${plan.customInstructions}\n\n${tutorPromptResult.prompt}`,
+        },
+      ],
+      prompt: tutorPromptResult.prompt,
+    };
+
     db.prepare(
       `INSERT INTO tutor_sessions (
         id, user_id, workflow_id, subtopic_id,
-        conversation_history, system_prompt, status,
+        session_data, status,
         understanding_level, started_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     ).run(
       sessionId,
       userId,
       workflowId,
       currentSubtopic.id,
-      JSON.stringify([
-        {
-          role: 'system',
-          content: `REMEDIATION SESSION\n\n${plan.customInstructions}\n\n${tutorPromptResult.prompt}`,
-        },
-      ]),
-      tutorPromptResult.prompt,
+      JSON.stringify(sessionData),
       'active',
       0 // Reset understanding level for remediation
     );
@@ -318,9 +322,10 @@ export class RemediationWorkflowManager {
       };
     }
 
-    const conversationHistory = session.conversation_history
-      ? JSON.parse(session.conversation_history)
-      : [];
+    const sessionData = session.session_data
+      ? JSON.parse(session.session_data)
+      : { conversation_history: [] };
+    const conversationHistory = sessionData.conversation_history || [];
     const messagesReviewed = conversationHistory.filter((m: any) => m.role === 'user').length;
 
     // Get current progress
