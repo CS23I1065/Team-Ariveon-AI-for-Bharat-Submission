@@ -27,7 +27,7 @@ import ProgressBar from "@/components/ui/progress-bar"
 
 export default function RemediationPage({ params }: { params: Promise<{ subtopic_id: string }> }) {
   const { subtopic_id } = use(params)
-  const [session, setSession] = useState<TutorSession | null>(null)
+  const [session, setSession] = useState<any | null>(null)
   const [readiness, setReadiness] = useState<ReadinessCheck | null>(null)
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(true)
@@ -61,6 +61,7 @@ export default function RemediationPage({ params }: { params: Promise<{ subtopic
     if (!input.trim() || !session || isSending) return
 
     const userMessage: Message = {
+      id: Date.now().toString(),
       role: "user",
       content: input,
       timestamp: new Date().toISOString(),
@@ -73,9 +74,13 @@ export default function RemediationPage({ params }: { params: Promise<{ subtopic
 
     try {
       const data = await tutorApi.updateSession(session.id, {
-        messages: [userMessage],
+        message: input,
+        role: "user"
       })
-      setSession(data)
+      setSession((prev: any) => prev ? ({
+        ...prev,
+        conversation_history: data.conversation_history
+      }) : null)
       // Re-check readiness after interaction
       const readinessData = await remediationApi.checkReadiness(subtopic_id)
       setReadiness(readinessData)
@@ -137,7 +142,7 @@ export default function RemediationPage({ params }: { params: Promise<{ subtopic
           </div>
 
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
-            {session?.conversation_history.map((msg, i) => (
+            {session?.conversation_history.map((msg: any, i: number) => (
               <div
                 key={i}
                 className={cn("flex gap-4 max-w-4xl mx-auto", msg.role === "user" ? "flex-row-reverse" : "")}

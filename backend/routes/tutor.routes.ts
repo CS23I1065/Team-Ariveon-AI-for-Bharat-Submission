@@ -278,13 +278,8 @@ router.put(
   '/session/:id',
   validate(idParamSchema, 'params'),
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.body.user_id || req.query.user_id || req.params.user_id;
     const { id } = req.params;
     const { message, role } = req.body;
-
-    if (!userId) {
-      throw new AppError('User ID is required', 400);
-    }
 
     const session = db
       .prepare('SELECT * FROM tutor_sessions WHERE id = ?')
@@ -294,9 +289,8 @@ router.put(
       throw new AppError('Session not found', 404);
     }
 
-    if (session.user_id !== userId) {
-      throw new AppError('Unauthorized access to session', 403);
-    }
+    // Use user_id from the session record
+    const userId = session.user_id;
 
     const sessionData = session.session_data
       ? JSON.parse(session.session_data)
