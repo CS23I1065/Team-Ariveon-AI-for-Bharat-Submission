@@ -202,7 +202,7 @@ export class RemediationWorkflowManager {
     // Get user profile
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any;
 
-    const learningPreferences = user.learning_preferences
+    const learningPreferences = user?.learning_preferences
       ? JSON.parse(user.learning_preferences)
       : {};
 
